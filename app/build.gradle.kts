@@ -26,8 +26,8 @@ android {
         minSdk = 26
         targetSdk = 34
         // 版本号唯一来源：tools/sync_version.py 从这里同步 app_config.json.app_version
-        versionCode = 5
-        versionName = "1.1.3"
+        versionCode = 6
+        versionName = "1.1.4"
         vectorDrawables { useSupportLibrary = true }
         // 真机 arm64 + MuMu 模拟器 x86_64
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

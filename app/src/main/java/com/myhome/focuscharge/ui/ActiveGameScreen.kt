@@ -3,9 +3,11 @@ package com.myhome.focuscharge.ui
 import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,10 +17,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -43,9 +50,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.myhome.focuscharge.BuildConfig
+import com.myhome.focuscharge.core.BoardLayoutStyle
 import com.myhome.focuscharge.core.CardItem
 import com.myhome.focuscharge.core.GamePhase
 import com.myhome.focuscharge.core.GameSnapshot
+import com.myhome.focuscharge.core.ShapeStyle
+import com.myhome.focuscharge.core.VoronoiCell
+import com.myhome.focuscharge.core.VoronoiGeometry
 import com.myhome.focuscharge.data.Record
 import com.myhome.focuscharge.utils.ScreenAdapt
 import kotlinx.coroutines.delay
@@ -116,7 +127,7 @@ internal fun ActiveGameScreen(
     }
     val boardUi = remember(
         s.board, s.rows, s.cols, s.occupiedCellIds, s.hintTargetId, s.phase,
-        layout.cellDp, layout.gapDp, layout.boardWidthDp,
+        layout.cellDp, layout.gapDp, layout.boardWidthDp, vm.boardLayoutStyle,
     ) {
         BoardUi(
             board = s.board,
@@ -128,6 +139,7 @@ internal fun ActiveGameScreen(
             cellDp = layout.cellDp,
             gapDp = layout.gapDp,
             boardWidthDp = layout.boardWidthDp,
+            layoutStyle = vm.boardLayoutStyle,
         )
     }
     val onHint: () -> Unit = remember(vm) { { vm.useHint() } }
@@ -231,12 +243,13 @@ internal fun ActiveGameScreen(
                 else -> Unit
             }
 
-            // 棋盘：cellDp 恒 >= minCellDp，超宽/超高时双向滚动；卡片轮廓不规则但热区仍为正方形
+            // 棋盘：cellDp 恒 >= minCellDp，超宽/超高时双向滚动；卡片视觉轮廓随 ShapeStyle 变化，热区仍为正方形
             BoardGrid(
                 ui = boardUi,
                 palette = palette,
                 callbacks = callbacks,
                 warp = vm.shapeWarpRatio,
+                style = vm.shapeStyle,
                 hScroll = hScroll,
                 vScroll = vScroll,
             )
@@ -321,6 +334,7 @@ internal data class BoardUi(
     val cellDp: Int,
     val gapDp: Int,
     val boardWidthDp: Int,
+    val layoutStyle: BoardLayoutStyle,
 )
 
 @Composable
@@ -329,9 +343,30 @@ private fun BoardGrid(
     palette: UiPalette,
     callbacks: BoardCallbacks,
     warp: Float,
+    style: ShapeStyle,
     hScroll: ScrollState,
     vScroll: ScrollState,
 ) {
+    // P13：不规则拼圆走 Voronoi 分支；其余排布风格按锚点放置
+    if (ui.layoutStyle == BoardLayoutStyle.VORONOI) {
+        VoronoiBoardGrid(
+            ui = ui,
+            palette = palette,
+            callbacks = callbacks,
+            hScroll = hScroll,
+            vScroll = vScroll,
+        )
+        return
+    }
+
+    // P13：按棋盘排布风格计算每格锚点坐标（方阵 / 圆环 / 蜂巢 / 花瓣），卡片中心落在锚点上
+    val anchors = remember(ui.layoutStyle, ui.rows, ui.cols, ui.cellDp, ui.gapDp) {
+        BoardAnchors.compute(ui.layoutStyle, ui.rows, ui.cols, ui.cellDp.toFloat(), ui.gapDp.toFloat())
+    }
+    val (points, boardW, boardH) = anchors
+    val contentW = boardW.toInt().coerceAtLeast(ui.cellDp)
+    val contentH = boardH.toInt().coerceAtLeast(ui.cellDp)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -339,32 +374,139 @@ private fun BoardGrid(
             .verticalScroll(vScroll),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
-            modifier = Modifier.width(ui.boardWidthDp.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(ui.gapDp.dp),
+        Box(
+            modifier = Modifier
+                .width(contentW.dp)
+                .height(contentH.dp)
+                .padding(bottom = 24.dp),
         ) {
-            for (r in 0 until ui.rows) {
-                Row(horizontalArrangement = Arrangement.spacedBy(ui.gapDp.dp)) {
-                    for (c in 0 until ui.cols) {
-                        val index = r * ui.cols + c
-                        val card = ui.board.getOrNull(index)
-                        if (card == null) {
-                            Spacer(Modifier.size(ui.cellDp.dp))
-                        } else {
-                            OrganicBoardCard(
-                                id = card.id,
-                                text = card.text,
-                                imagePath = card.imagePath,
-                                done = card.id in ui.occupied,
-                                hinted = ui.hintTargetId == card.id,
-                                sizeDp = ui.cellDp,
-                                warp = warp,
-                                palette = palette,
-                                clickable = ui.playing && card.id !in ui.occupied,
-                                callbacks = callbacks,
+            ui.board.forEachIndexed { index, card ->
+                val anchor = points.getOrNull(index) ?: return@forEachIndexed
+                // 卡片左上角 = 锚点中心 - 半格；仍用 size(cellDp) 保持正方形热区与判定不变
+                Box(
+                    modifier = Modifier
+                        .offset(
+                            x = (anchor.first - ui.cellDp / 2f).dp,
+                            y = (anchor.second - ui.cellDp / 2f).dp,
+                        )
+                        .size(ui.cellDp.dp),
+                ) {
+                    OrganicBoardCard(
+                        id = card.id,
+                        text = card.text,
+                        imagePath = card.imagePath,
+                        done = card.id in ui.occupied,
+                        hinted = ui.hintTargetId == card.id,
+                        sizeDp = ui.cellDp,
+                        warp = warp,
+                        style = style,
+                        palette = palette,
+                        clickable = ui.playing && card.id !in ui.occupied,
+                        callbacks = callbacks,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * P13：不规则多边形拼圆的棋盘。用有机 Voronoi 把数字块分割成一个完整圆，
+ * 每块大小不一、边缘弯曲、紧密无缝；数字放在每块形心。点击热区仍是形心为
+ * 圆心的正方形（上报中心坐标），判定与公平性不变。
+ */
+@Composable
+private fun VoronoiBoardGrid(
+    ui: BoardUi,
+    palette: UiPalette,
+    callbacks: BoardCallbacks,
+    hScroll: ScrollState,
+    vScroll: ScrollState,
+) {
+    val n = ui.board.size
+    // 圆直径取屏幕可用尺寸的 0.78 倍（留边距），保证整圆完整落在屏幕内
+    val config = LocalConfiguration.current
+    val diameterDp = (minOf(config.screenWidthDp, config.screenHeightDp) * 0.78f).coerceAtLeast(80f)
+    // 按当前棋盘生成确定性分割（同一 board 尺寸/种子复现）
+    val voronoi = remember(n, diameterDp) {
+        VoronoiGeometry.partition(n, diameterDp, seed = n * 31 + ui.cols)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .horizontalScroll(hScroll)
+            .verticalScroll(vScroll),
+        contentAlignment = Alignment.Center,
+    ) {
+        // 统一大画布：直径 diameter 的方形容器，多边形坐标相对它绝对定位
+        Box(modifier = Modifier.size(voronoi.diameter.dp)) {
+            // 圆形底衬
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    color = palette.cardDone.copy(alpha = 0.22f),
+                    radius = size.minDimension / 2f,
+                    center = center,
+                )
+            }
+            // 所有块的多边形画在同一个 Canvas 上（绝对坐标，scale = size/diameter）
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val sx = size.width / diameterDp
+                val sy = size.height / diameterDp
+                ui.board.forEachIndexed { index, card ->
+                    val cell = voronoi.cells.getOrNull(index) ?: return@forEachIndexed
+                    val done = card.id in ui.occupied
+                    val hinted = ui.hintTargetId == card.id
+                    val fill = when {
+                        done -> palette.cardDone
+                        hinted -> palette.targetHighlight.copy(alpha = 0.5f)
+                        else -> palette.cardNormal
+                    }
+                    val stroke = if (hinted) palette.targetHighlight else palette.cardStroke
+                    val path = Path()
+                    cell.polygon.forEachIndexed { i, p ->
+                        val x = p.first * sx
+                        val y = p.second * sy
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    drawPath(path, color = fill)
+                    drawPath(path, color = stroke, style = Stroke(width = 1.2f))
+                }
+            }
+            // 每个块：数字 Text 定位到形心 + 透明热区（点击 + 上报坐标）
+            ui.board.forEachIndexed { index, card ->
+                val cell = voronoi.cells.getOrNull(index) ?: return@forEachIndexed
+                val done = card.id in ui.occupied
+                val hinted = ui.hintTargetId == card.id
+                val foreground = if (done) palette.cardDoneText else palette.cardText
+                val hotSize = (diameterDp * 0.42f).coerceAtLeast(34f)
+                Box(
+                    modifier = Modifier
+                        .size(hotSize.dp)
+                        .offset(
+                            x = (cell.centroid.first - hotSize / 2f).dp,
+                            y = (cell.centroid.second - hotSize / 2f).dp,
+                        )
+                        .onGloballyPositioned { coords ->
+                            val p = coords.localToWindow(Offset.Zero)
+                            callbacks.onCardPositioned(
+                                card.id,
+                                (p.x + coords.size.width / 2f).toInt(),
+                                (p.y + coords.size.height / 2f).toInt(),
                             )
                         }
-                    }
+                        .clickable(
+                            enabled = ui.playing && card.id !in ui.occupied,
+                        ) { if (ui.playing && card.id !in ui.occupied) callbacks.onCardClick(card.id) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = card.text,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = foreground,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
@@ -380,6 +522,7 @@ private fun OrganicBoardCard(
     hinted: Boolean,
     sizeDp: Int,
     warp: Float,
+    style: ShapeStyle,
     palette: UiPalette,
     clickable: Boolean,
     callbacks: BoardCallbacks,
@@ -406,7 +549,7 @@ private fun OrganicBoardCard(
                 val sz = coords.size
                 callbacks.onCardPositioned(id, (p.x + sz.width / 2f).toInt(), (p.y + sz.height / 2f).toInt())
             },
-        shape = organicShape(id, warp),
+        shape = shapeFor(style, id, warp),
         color = background,
         border = BorderStroke(1.5.dp, outline),
         shadowElevation = 3.dp,

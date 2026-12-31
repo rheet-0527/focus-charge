@@ -8,6 +8,7 @@ import com.myhome.focuscharge.content.AssetSource
 import com.myhome.focuscharge.content.ContentRepository
 import com.myhome.focuscharge.core.AchievementDef
 import com.myhome.focuscharge.core.AchievementEvaluator
+import com.myhome.focuscharge.core.BoardLayoutStyle
 import com.myhome.focuscharge.core.DifficultyMapper
 import com.myhome.focuscharge.core.GameEngine
 import com.myhome.focuscharge.core.GameEvent
@@ -19,6 +20,7 @@ import com.myhome.focuscharge.core.RestReminder
 import com.myhome.focuscharge.core.RestReminderStyle
 import com.myhome.focuscharge.core.RunOutcome
 import com.myhome.focuscharge.core.SequenceRoundBuilder
+import com.myhome.focuscharge.core.ShapeStyle
 import com.myhome.focuscharge.core.UnlockEvaluator
 import com.myhome.focuscharge.data.Profile
 import com.myhome.focuscharge.data.ProfileLogic
@@ -246,6 +248,12 @@ class GameViewModel(
     val shapeWarpRatio: Float get() = MiniJson.asDouble(uiShape["warp_ratio"], 0.1).toFloat()
     val backdropBlobs: Int get() = MiniJson.asInt(uiShape["backdrop_blobs"], 5)
     val horizontalPaddingDp: Int = 16
+
+    /** P13：可交互元素的形状风格，由当前主题绑定（切主题即换形状），未知主题回退有机圆角。 */
+    val shapeStyle: ShapeStyle get() = ShapeStyle.bind(_theme.value.id)
+
+    /** P13：棋盘整体排布风格，由当前主题绑定（切主题即换棋盘造型），未知主题回退方阵。 */
+    val boardLayoutStyle: BoardLayoutStyle get() = BoardLayoutStyle.bind(_theme.value.id)
 
     /** 数字模式：从 pack_number.generator 读取参数生成 1..N 目标，默认 1..N。 */
     fun startLevel(levelId: String, seed: Int? = null) {

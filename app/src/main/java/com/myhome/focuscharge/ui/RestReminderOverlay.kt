@@ -23,14 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.myhome.focuscharge.core.RestReminderStyle
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -145,59 +142,18 @@ private fun RestReminderDots(style: RestReminderStyle, palette: UiPalette, modif
     }
 }
 
-/** P12：造型轮廓缓存——圆形 / 五瓣花 / 圆角六边形 / 卵石（不随每帧重建 Shape 对象）。 */
+/** P12/P13：造型轮廓——圆形 / 五瓣花 / 圆角六边形 / 卵石，几何统一由 ShapeGeometry 提供。 */
 internal fun restReminderShape(style: RestReminderStyle): Shape = when (style) {
     RestReminderStyle.CIRCLE -> CircleShape
-    RestReminderStyle.BLOSSOM -> restBlossomShape
-    RestReminderStyle.HEX -> restHexShape
+    RestReminderStyle.BLOSSOM -> blossomRestShape
+    RestReminderStyle.HEX -> hexRestShape
     RestReminderStyle.PEBBLE -> organicShape("rest-pebble", 0.14f)
 }
 
-private val restBlossomShape: Shape by lazy {
+private val blossomRestShape: Shape by lazy {
     GenericShape { size, _ -> appendBlossomPath(this, size) }
 }
 
-private val restHexShape: Shape by lazy {
+private val hexRestShape: Shape by lazy {
     GenericShape { size, _ -> appendRoundedPolygon(this, size, sides = 6, cornerFraction = 0.20f) }
 }
-
-/** 五瓣梅花：半径随 5 倍角余弦平方起伏（0.68R–1.0R），瓣尖圆润、无尖刺；正上方对着一片花瓣。 */
-private fun appendBlossomPath(path: Path, size: Size) {
-    val r = size.minDimension * 0.5f * 0.985f
-    val cx = size.width / 2f
-    val cy = size.height / 2f
-    val steps = 240
-    for (i in 0 until steps) {
-        val t = 2.0 * PI * i / steps
-        val wave = cos(2.5 * (t - 1.5 * PI))
-        val factor = 0.68 + 0.32 * wave * wave
-        val x = cx + (r * factor).toFloat() * cos(t).toFloat()
-        val y = cy + (r * factor).toFloat() * sin(t).toFloat()
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    path.close()
-}
-
-/** 圆角正多边形：顶点处沿两边各切 cornerFraction，用二次贝塞尔把尖角磨圆；顶点朝上。 */
-private fun appendRoundedPolygon(path: Path, size: Size, sides: Int, cornerFraction: Float) {
-    val r = size.minDimension * 0.5f * 0.985f
-    val cx = size.width / 2f
-    val cy = size.height / 2f
-    val pts = List(sides) { i ->
-        val a = -PI / 2.0 + 2.0 * PI * i / sides
-        Offset(cx + (r * cos(a)).toFloat(), cy + (r * sin(a)).toFloat())
-    }
-    for (i in 0 until sides) {
-        val prev = pts[(i + sides - 1) % sides]
-        val cur = pts[i]
-        val next = pts[(i + 1) % sides]
-        val p1 = lerpOffset(cur, prev, cornerFraction)
-        val p2 = lerpOffset(cur, next, cornerFraction)
-        if (i == 0) path.moveTo(p1.x, p1.y) else path.lineTo(p1.x, p1.y)
-        path.quadraticBezierTo(cur.x, cur.y, p2.x, p2.y)
-    }
-    path.close()
-}
-
-private fun lerpOffset(a: Offset, b: Offset, t: Float): Offset =
-    Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)

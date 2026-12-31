@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.myhome.focuscharge.core.ShapeStyle
 
 /** 暖陶手作通用组件：有机轮廓芯片 / 卡片 / 按钮 / 页头，全部从 palette 取色。 */
 @Composable
@@ -29,10 +30,11 @@ internal fun OrganicChip(
     text: String,
     palette: UiPalette,
     active: Boolean = false,
+    style: ShapeStyle = ShapeStyle.SQUARE,
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = organicShape(id, 0.07f),
+        shape = shapeFor(style, id, 0.07f),
         color = if (active) palette.accent else palette.cardNormal,
         border = BorderStroke(1.dp, if (active) palette.accent else palette.cardStroke),
         shadowElevation = 1.dp,
@@ -48,11 +50,11 @@ internal fun OrganicChip(
 }
 
 @Composable
-internal fun RowScope.OrganicProgress(done: Int, total: Int, palette: UiPalette) {
+internal fun RowScope.OrganicProgress(done: Int, total: Int, palette: UiPalette, style: ShapeStyle = ShapeStyle.SQUARE) {
     val fraction = if (total == 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
     Surface(
         modifier = Modifier.weight(1f).height(10.dp),
-        shape = organicShape("progress-track", 0.04f),
+        shape = shapeFor(style, "progress-track", 0.04f),
         color = palette.cardDone,
         border = BorderStroke(1.dp, palette.cardStroke),
     ) {
@@ -69,12 +71,13 @@ internal fun OrganicCard(
     palette: UiPalette,
     modifier: Modifier = Modifier,
     warpRatio: Float = 0.07f,
+    style: ShapeStyle = ShapeStyle.SQUARE,
     color: Color = palette.cardNormal,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val shape = organicShape(id, warpRatio)
+    val shape = shapeFor(style, id, warpRatio)
     val border = BorderStroke(1.5.dp, palette.cardStroke)
     if (onClick != null) {
         Surface(
@@ -107,11 +110,12 @@ internal fun OrganicButton(
     palette: UiPalette,
     modifier: Modifier = Modifier,
     primary: Boolean = false,
+    style: ShapeStyle = ShapeStyle.SQUARE,
     onClick: () -> Unit,
 ) {
     Surface(
         modifier = modifier,
-        shape = organicShape(id, 0.07f),
+        shape = shapeFor(style, id, 0.07f),
         color = if (primary) palette.accent else palette.cardNormal,
         border = BorderStroke(1.5.dp, if (primary) palette.accent else palette.cardStroke),
         shadowElevation = if (primary) 4.dp else 2.dp,
@@ -162,12 +166,13 @@ internal fun SectionTitle(text: String, palette: UiPalette, modifier: Modifier =
 
 /** 空态 / 提示文案卡片。 */
 @Composable
-internal fun HintCard(id: String, text: String, palette: UiPalette, warpRatio: Float) {
+internal fun HintCard(id: String, text: String, palette: UiPalette, warpRatio: Float, style: ShapeStyle = ShapeStyle.SQUARE) {
     OrganicCard(
         id = id,
         palette = palette,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         warpRatio = warpRatio * 0.5f,
+        style = style,
     ) {
         Text(
             text = text,

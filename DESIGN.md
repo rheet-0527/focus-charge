@@ -1031,3 +1031,63 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 6. 若某局在 4s 休息阈值内退出，不消耗造型序号（计数只在 `RestTracker.tick` 首次跨阈值时递增）。
 7. `--flow full` 的 AI 结算改用系统返回键退出（与「返回选关」等价）；直接点结算芯片的路径由 release 流程与其它关卡步骤覆盖。
 8. `--flow release` 的探索性 dump 会拉长实际用时，模拟器慢时首通可能为 2★；首页统计断言按实际星数校验，不代表评分规则变化。
+
+## 23. P13/P14 实现补充：对局棋盘不规则拼圆 + 数字块形状（v1.1.4，2026-12-31）
+
+### 23.1 需求
+
+用户三次澄清后确认的最终诉求：
+
+1. 「不是结果变成别的图案，而是里面的可以点击的数字、选项，整体可以不一定是正方形」→ 对局内棋盘数字块可点击，形状不必是正方形。
+2. 「点进去游戏里面的你才是要随机改变形状。外边的正常按钮、按键要正常设计」→ **只有对局内棋盘数字块随主题变形状/排布；游戏外的首页/选关/设置等正常按钮保持原样**。
+3. 贴参考图（舒尔特表）：「不规则多边形紧密拼接成一个大圆，每块大小不一、边缘弯曲，数字嵌在块里，目标高亮」→ 最终采用**有机 Voronoi 拼圆**。
+
+### 23.2 落地清单
+
+- `core/ShapeStyle.kt`：数字块形状风格枚举 `SQUARE / CIRCLE / HEX / BLOSSOM / PEBBLE`，`forIndex` 回绕 + `bind(themeId)` 主题绑定。
+- `core/BoardLayoutStyle.kt`：棋盘排布风格枚举 `GRID / RING / HONEYCOMB / PETAL / VORONOI`，`forIndex` + `bind(themeId)`。
+- `core/VoronoiGeometry.kt`：**有机 Voronoi 拼圆**——Bridson 泊松盘采样撒点（均匀蓝色噪声）+ 网格最近邻分割 + 极角多边形，纯 Kotlin、确定性、可单测。
+- `ui/ShapeGeometry.kt`：复用 P12 的五瓣花 / 圆角多边形路径为 `shapeFor(style, id, warp)`。
+- `ui/BoardAnchors.kt`：方阵 / 圆环 / 蜂巢 / 花瓣的锚点几何（VORONOI 走独立渲染分支）。
+- `ui/ActiveGameScreen.kt`：`BoardGrid` 分流——`VORONOI` 走 `VoronoiBoardGrid`（统一大 Canvas 画所有块多边形 + 形心放数字 + 透明正方形热区），其余走锚点放置。
+- `ui/RestReminderOverlay.kt`：删除与 `ShapeGeometry` 重复的几何，改为复用。
+- `GameViewModel`：暴露 `shapeStyle` / `boardLayoutStyle`（由 `_theme.value.id` 绑定）。
+
+### 23.3 关键设计
+
+1. **判定零改动**：点击判定只认「卡片 id + `onGloballyPositioned` 上报的中心坐标」，与几何无关；拼圆/锚点布局下每块仍上报形心坐标，E2E 与判定自动适配（实测点击数字 1 正确命中、进度前进）。
+2. **热区保持正方形**：拼圆下每块用一个「形心为中心的正方形」透明 Box 承接点击（`size(hotSize)` + `offset` 到形心），视觉多边形只负责「画」；公平与易点不变。
+3. **统一大画布渲染**：所有块的多边形画在同一个 `diameter×diameter` 的 `Canvas` 上（绝对坐标，`scale = size/diameter`），避免「每块独立 Surface + GenericShape + BorderStroke」在尺寸为 0 时 `drawGenericBorder` 崩溃（见踩坑表）。
+4. **泊松盘采样均匀撒点**：`bridsonPoissonDisk` 生成间距均匀、无簇拥的种子点，Voronoi 单元大小更接近，避免中心大、边缘碎；圆直径取屏幕短边 0.78 倍，整圆完整落在屏内。
+5. **主题联动**：护眼深色/浅色 → 拼圆 + 圆形块；实验室/科技 → 蜂巢 + 六边形/花瓣块；水墨/古风 → 花瓣 + 卵石块；暖陶及未知主题 → 方阵 + 有机圆角。
+6. **外部 UI 隔离**：`Components.kt` 组件 `style: ShapeStyle = SQUARE` 默认参数，外部屏幕不传即保持有机圆角；只有棋盘显式传 `vm.shapeStyle`。
+
+### 23.4 实测
+
+| 项目 | 结果 |
+| --- | --- |
+| JVM 单测 | **207 项全绿**（新增 `ShapeStyleTest` 4、`BoardLayoutStyleTest` 4、`BoardAnchorsTest` 5、`VoronoiGeometryTest` 5） |
+| `run_all_checks.sh` | `ALL CHECKS PASSED` |
+| MuMu 竖屏·护眼深色 | 不规则拼圆 + 数字块清晰居中、点击判定正常（截图 `tools/p13_board_voronoi.png`） |
+| MuMu 竖屏·点击 | 点数字 1 正确命中（变灰标记完成）、进度前进到 2 |
+| MuMu 竖屏·首页 | 外部按钮保持正常圆角矩形 |
+
+### 23.5 踩坑表
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 首页/设置卡片被 `CircleShape` 拉成「胶囊椭圆」 | 宽 >> 高的矩形容器用 `CircleShape` 会横向拉伸；几何均以 `minDimension` 内切 | 明确「只有正方形数字块受益于真实几何」，外部矩形按钮回退有机圆角（`style` 默认 `SQUARE`） |
+| Voronoi 块 `Surface(shape=GenericShape, border=...)` 崩溃 `width and height must be > 0` | Compose `BorderModifierNode.drawGenericBorder` 对 GenericShape 用 bitmap 渲染描边，尺寸为 0 时崩 | 改用统一 `Canvas.drawPath`（fill + stroke），绕开 Surface.border；底衬也用 Canvas.drawCircle |
+| `BoxWithConstraints` 在 `horizontalScroll/verticalScroll` 里 `maxWidth/maxHeight = Infinity` → `Cannot round NaN` | 滚动容器给子元素无限约束 | 改用 `LocalConfiguration` 取屏幕短边 × 0.78 定圆直径 |
+| 纯随机撒点 + 最小距离排斥导致中心块大、边缘碎、个别块挤在一起 | 朴素蓝噪声采样分布不均 | 改用 Bridson 泊松盘采样（间距均匀蓝色噪声），块大小更均匀 |
+| 需求理解两度偏差（先做全局单个形状，又只改单个格子） | 用户澄清「整体布局」「游戏里才随机变形状，外面正常」+ 参考图 | 范围收敛为「仅对局内棋盘数字块的形状 + 排布」，并升级为不规则拼圆 |
+
+### 23.6 已知边界（P13/P14）
+
+1. 形状与排布各自按主题绑定，同一主题组合固定（如 tech = 蜂巢 + 花瓣）；不能单独指定任意组合，加组合需改 `ShapeStyle.bind` / `BoardLayoutStyle.bind`。
+2. 花瓣排布在格数不能被整除时剩余格方阵式补在中心附近；格数 < 7 时花瓣退化为圆环。
+3. 不规则拼圆 / 圆环 / 蜂巢 / 花瓣仅在 MuMu 1220×2664 竖屏实测；横屏、小屏、大格数（7×7、8×8 的 49/64 块）未截图回归，几何已单测但视觉留待后续。
+4. 拼圆的种子点用泊松盘采样，格数很多（如 8×8=64）时最小间距变小、块更密，数字字号可能需进一步收敛（当前固定 `titleLarge`）。
+5. 排布风格只随「主题」变化、不随「关卡」变化；同一主题下所有关卡棋盘造型一致。
+6. 外部正常按钮（首页/选关/设置/结算/暂停）不随主题变形状，保持历史有机圆角设计——刻意的范围划分，非缺陷。
+7. `FC_LAYOUT` 日志仍输出行列与方阵 cell 尺寸，E2E 点击坐标来自 `onGloballyPositioned` 上报的实际形心，未依赖方阵推算；拼圆下坐标来自形心热区 Box 上报。
