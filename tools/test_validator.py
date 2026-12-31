@@ -36,7 +36,7 @@ class ValidatorTest(unittest.TestCase):
         v = self.run_validator()
         self.assertEqual(v.errors, [], "\n".join(v.errors))
         self.assertEqual(v.warnings, [], "\n".join(v.warnings))
-        self.assertEqual(v.sequence_count, 71)
+        self.assertEqual(v.sequence_count, 81)
 
     def test_distractor_pool_warning(self) -> None:
         rel = "content_packs/pack_chinese/sequences.json"

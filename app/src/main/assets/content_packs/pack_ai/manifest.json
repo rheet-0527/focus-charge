@@ -1,11 +1,11 @@
 {
   "pack_id": "pack_ai",
   "pack_name": "AI 通识",
-  "pack_version": "1.0.0",
+  "pack_version": "1.1.0",
   "schema_version": 1,
   "type": "static",
   "category": "ai",
-  "description": "人工智能科普顺序",
+  "description": "AI 通识 30 题：大模型、RAG、Agent 与存储内存生态",
   "grade": "public",
   "builtin": false,
   "default_theme": "tech",

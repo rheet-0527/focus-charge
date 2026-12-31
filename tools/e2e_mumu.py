@@ -839,8 +839,9 @@ def flow_full(args) -> int:
     expect_text(f"已解锁 {unlocked} / 9 个内容包")
     screenshot("p8_packs_unlocked.png")
     tap_and_expect("AI 通识", "返回选包")
-    expect_prefix("共 20 道题")
+    expect_prefix("共 30 道题")
     expect_text("RAG 全流程", scroll=True)
+    expect_text("存储并购时间线", scroll=True)
     screenshot("p8_ai_detail.png")
     ai_key = "pack_ai:ai_rag_pipeline_001"
     ai_before = read_profile()["records"].get(ai_key, {}).get("play_count", 0)
@@ -865,7 +866,7 @@ def flow_full(args) -> int:
     tap_and_expect("返回选关", "返回选包")
     tap_and_expect("返回选包", "选择训练内容包")
     tap_and_expect("返回首页", "开始训练")
-    print("[PASS] AI 通识：llm-radar 知识点 20 道题，RAG 全流程 5 目标通关写档（fc_unlock_packs 预置解锁）")
+    print("[PASS] AI 通识：30 道题（llm-radar 20 题 + 存储与内存生态 10 题），RAG 全流程 5 目标通关写档（fc_unlock_packs 预置解锁）")
 
     # 10. 重启保档
     expected = read_profile()

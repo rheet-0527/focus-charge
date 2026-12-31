@@ -430,6 +430,220 @@
         "评估与监控"
       ],
       "source": "llm-radar 知识点：eval.hallucination、rag.generation"
+    },
+    {
+      "id": "ai_storage_hierarchy_001",
+      "title": "存储层次由快到慢",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 2,
+      "items": [
+        "寄存器缓存",
+        "HBM 显存",
+        "系统内存",
+        "固态硬盘",
+        "机械硬盘",
+        "磁带归档"
+      ],
+      "hint": "存储层次：越靠近计算越快、越贵、越小——寄存器/缓存 → HBM 显存 → 系统内存 → SSD → HDD → 磁带归档。AI 里模型权重放 HBM，语料放 HDD/对象存储。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：存储层次金字塔"
+    },
+    {
+      "id": "ai_storage_chain_001",
+      "title": "存储产业链五层",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 2,
+      "items": [
+        "原厂造晶圆",
+        "主控与固件",
+        "封测与模组",
+        "品牌与渠道",
+        "终端应用"
+      ],
+      "hint": "存储产业链：原厂（晶圆/颗粒）→ 主控与固件 → 封测与模组 → 品牌渠道 → 终端（AI 服务器/云/PC/手机）。品牌不等于原厂。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：五层产业地图"
+    },
+    {
+      "id": "ai_storage_hbm_001",
+      "title": "HBM 制造封装流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "DRAM 裸片",
+        "TSV 打孔",
+        "多层堆叠",
+        "先进封装",
+        "与 GPU 合封"
+      ],
+      "hint": "HBM：多层 DRAM 裸片用 TSV 硅通孔垂直堆叠，经先进封装与 GPU 同封装直连；位宽 1024/2048 位换来 TB/s 级带宽。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：HBM 高带宽内存"
+    },
+    {
+      "id": "ai_storage_ram_001",
+      "title": "DDR5 内存条组成",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "DRAM 颗粒",
+        "SPD 参数芯片",
+        "RCD 时钟驱动",
+        "PMIC 电源管理",
+        "PCB 贴片组装",
+        "老化与测试"
+      ],
+      "hint": "服务器内存条：DRAM 颗粒 + SPD（参数 EEPROM）+ RCD（寄存时钟驱动）+ PMIC，贴片到 PCB 后老化测试；普通内存条没有 RCD。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：DRAM 与内存条"
+    },
+    {
+      "id": "ai_storage_ssd_001",
+      "title": "一块 SSD 的组成",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "NAND 颗粒",
+        "主控芯片",
+        "固件 FTL",
+        "DRAM 缓存",
+        "PCIe 接口"
+      ],
+      "hint": "SSD = NAND 颗粒（原厂）+ 主控 + 固件（FTL：磨损均衡、垃圾回收、纠错）+ 可选 DRAM 缓存 + 接口（SATA / PCIe NVMe）。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：NAND 与 SSD"
+    },
+    {
+      "id": "ai_storage_ssd_write_001",
+      "title": "SSD 写入与回收流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "主控接收写入",
+        "映射逻辑地址",
+        "写入空闲页",
+        "读回校验 ECC",
+        "垃圾回收搬移",
+        "整块擦除"
+      ],
+      "hint": "NAND 按页写、按块擦：主控接收写入 → 地址映射 → 写空闲页 → ECC 校验 → 垃圾回收搬移有效页 → 整块擦除，并用磨损均衡摊平寿命。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：主控与固件"
+    },
+    {
+      "id": "ai_storage_data_flow_001",
+      "title": "AI 训练数据搬运链路",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "语料归档 HDD",
+        "对象存储冷层",
+        "SSD 缓存预热",
+        "系统内存解压",
+        "HBM 显存加载",
+        "GPU 计算消费"
+      ],
+      "hint": "训练数据从冷到热：HDD/对象存储 → SSD 缓存 → 系统内存预处理 → HBM 显存 → GPU 计算；模型权重与 KV Cache 也在 HBM。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：AI 存储分层"
+    },
+    {
+      "id": "ai_storage_ssd_pick_001",
+      "title": "企业级 SSD 选型步骤",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "确认 NVMe 接口",
+        "核对 DWPD 寿命",
+        "检查掉电保护",
+        "看稳定延迟",
+        "匹配 TLC 或 QLC"
+      ],
+      "hint": "企业级 SSD 选型：先看接口与形态（U.2/E1.S），再核对 DWPD、掉电保护（PLP）、稳定延迟（QoS），最后按读写比选 TLC 或 QLC。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：企业级 SSD 选型"
+    },
+    {
+      "id": "ai_storage_history_001",
+      "title": "存储并购时间线",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "尔必达并入美光",
+        "东芝存储变铠侠",
+        "英特尔出售 NAND",
+        "Solidigm 成立",
+        "闪迪从西数分拆"
+      ],
+      "hint": "存储并购线：尔必达→美光（2012）、东芝存储→铠侠（2019）、英特尔 NAND 出售→Solidigm（2021）、闪迪从西数分拆（2025-02）。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：并购时间线"
+    },
+    {
+      "id": "ai_storage_brand_001",
+      "title": "从品牌追溯到原厂",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 2,
+      "items": [
+        "看颗粒丝印",
+        "查主控型号",
+        "查固件方案",
+        "核对批次评测",
+        "判断原厂归属"
+      ],
+      "hint": "买内存 / SSD 的溯源顺序：看颗粒丝印 → 查主控型号 → 查固件方案 → 核对批次评测 → 判断原厂归属；模组厂不造晶圆，同型号不同批次也可能换料。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "存储与内存"
+      ],
+      "source": "AI 通识课·存储与内存生态：品牌与原厂"
     }
   ]
 }

@@ -59,7 +59,7 @@ class ContentAssetsTest {
     }
 
     @Test
-    fun `所有静态包非空且合计 71 道题`() {
+    fun `所有静态包非空且合计 81 道题`() {
         val repo = repo()
         expectedStaticPacks.forEach { pid ->
             val pack = repo.pack(pid)
@@ -67,13 +67,13 @@ class ContentAssetsTest {
             assertTrue("$pid 题库为空", pack!!.sequences.isNotEmpty())
         }
         val total = repo.packs.filter { it.isStatic }.sumOf { it.sequences.size }
-        assertEquals(71, total)
+        assertEquals(81, total)
         val ai = repo.pack("pack_ai")!!
-        assertEquals(20, ai.sequences.size)
+        assertEquals(30, ai.sequences.size)
     }
 
     @Test
-    fun `AI 通识题目覆盖 llm-radar 十五个方向且标注来源`() {
+    fun `AI 通识题目覆盖 llm-radar 十五个方向并含存储与内存生态`() {
         val repo = repo()
         val ai = repo.pack("pack_ai")!!
         val directions = listOf(
@@ -84,8 +84,21 @@ class ContentAssetsTest {
         val covered = ai.sequences.flatMap { it.tags }.toSet()
         val missing = directions.filter { it !in covered }
         assertTrue("AI 通识缺少方向: $missing", missing.isEmpty())
-        ai.sequences.forEach { seq ->
+        val storage = ai.sequences.filter { it.id.startsWith("ai_storage_") }
+        val legacy = ai.sequences.filterNot { it.id.startsWith("ai_storage_") }
+        assertEquals("llm-radar 十五方向题应为 20 道", 20, legacy.size)
+        assertEquals("存储与内存生态题应为 10 道", 10, storage.size)
+        legacy.forEach { seq ->
             assertTrue("${seq.id} 缺少 llm-radar 来源标注", seq.source?.startsWith("llm-radar 知识点") == true)
+        }
+        storage.forEach { seq ->
+            assertTrue(
+                "${seq.id} 缺少 AI 通识课来源标注",
+                seq.source?.startsWith("AI 通识课·存储与内存生态") == true,
+            )
+            assertTrue("${seq.id} 缺少「存储与内存」标签", "存储与内存" in seq.tags)
+        }
+        ai.sequences.forEach { seq ->
             assertTrue("${seq.id} 题量应在 4..6 之间", seq.items.size in 4..6)
         }
         val ids = ai.sequences.map { it.id }
@@ -138,6 +151,6 @@ class ContentAssetsTest {
                 checked += 1
             }
         }
-        assertEquals(71, checked)
+        assertEquals(81, checked)
     }
 }
