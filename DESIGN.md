@@ -1056,7 +1056,7 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 ### 23.3 关键设计
 
 1. **判定零改动**：点击判定只认「卡片 id + `onGloballyPositioned` 上报的中心坐标」，与几何无关；拼圆/锚点布局下每块仍上报形心坐标，E2E 与判定自动适配（实测点击数字 1 正确命中、进度前进）。
-2. **热区保持正方形**：拼圆下每块用一个「形心为中心的正方形」透明 Box 承接点击（`size(hotSize)` + `offset` 到形心），视觉多边形只负责「画」；公平与易点不变。
+2. **热区保持正方形**（⚠️ 已被 §24 修正）：拼圆下每块用一个「形心为中心的正方形」透明 Box 承接点击（`size(hotSize)` + `offset` 到形心），视觉多边形只负责「画」。v1.1.5 实测发现 12 块时这些正方形热区相互重叠、命中取决于绘制顺序，已改为按「点落在哪块多边形内」统一判定（`VoronoiHitTest`），见 §24.3。
 3. **统一大画布渲染**：所有块的多边形画在同一个 `diameter×diameter` 的 `Canvas` 上（绝对坐标，`scale = size/diameter`），避免「每块独立 Surface + GenericShape + BorderStroke」在尺寸为 0 时 `drawGenericBorder` 崩溃（见踩坑表）。
 4. **泊松盘采样均匀撒点**：`bridsonPoissonDisk` 生成间距均匀、无簇拥的种子点，Voronoi 单元大小更接近，避免中心大、边缘碎；圆直径取屏幕短边 0.78 倍，整圆完整落在屏内。
 5. **主题联动**：护眼深色/浅色 → 拼圆 + 圆形块；实验室/科技 → 蜂巢 + 六边形/花瓣块；水墨/古风 → 花瓣 + 卵石块；暖陶及未知主题 → 方阵 + 有机圆角。
@@ -1069,7 +1069,7 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 | JVM 单测 | **207 项全绿**（新增 `ShapeStyleTest` 4、`BoardLayoutStyleTest` 4、`BoardAnchorsTest` 5、`VoronoiGeometryTest` 5） |
 | `run_all_checks.sh` | `ALL CHECKS PASSED` |
 | MuMu 竖屏·护眼深色 | 不规则拼圆 + 数字块清晰居中、点击判定正常（截图 `tools/p13_board_voronoi.png`） |
-| MuMu 竖屏·点击 | 点数字 1 正确命中（变灰标记完成）、进度前进到 2 |
+| MuMu 竖屏·点击 | 点数字 1 正确命中（变灰标记完成）、进度前进到 2（当时只点 1 块未暴露热区重叠，v1.1.5 已改多边形命中并回归 12 格连点） |
 | MuMu 竖屏·首页 | 外部按钮保持正常圆角矩形 |
 
 ### 23.5 踩坑表
@@ -1091,3 +1091,53 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 5. 排布风格只随「主题」变化、不随「关卡」变化；同一主题下所有关卡棋盘造型一致。
 6. 外部正常按钮（首页/选关/设置/结算/暂停）不随主题变形状，保持历史有机圆角设计——刻意的范围划分，非缺陷。
 7. `FC_LAYOUT` 日志仍输出行列与方阵 cell 尺寸，E2E 点击坐标来自 `onGloballyPositioned` 上报的实际形心，未依赖方阵推算；拼圆下坐标来自形心热区 Box 上报。
+
+---
+
+## 24. P15 实现补充：方阵 → 拼圆过渡动画 + 拼圆点击命中修正（v1.1.5，2027-01-01）
+
+### 24.1 需求
+
+用户：「给方阵到拼圆加个动画过渡」。实测过程中同时暴露 P14 遗留缺陷：拼圆的正方形热区在 12 块时相互重叠，按 `FC_BOARD` 坐标连点 12 格全部失误，本次一并修复。
+
+### 24.2 落地清单
+
+- `core/VoronoiMorph.kt`（新增）：`gridLayout(rows, cols, cell, gap, diameter)` 把方阵居中放进圆容器（超出直径时 cell/gap 等比缩小）；`polarOf(cell)` 预计算每块相对形心的极坐标顶点（cos/sin/半径）；`vertices(polar, fromCenter, square, t)` 按进度插值顶点；`center(polar, fromCenter, t)` 插值块中心。
+- `core/VoronoiHitTest.kt`（新增）：`contains(polygon, x, y)` 射线法；`find(cells, x, y, maxDistance)` 先找包含该点的多边形，找不到时退化为 `maxDistance`（24dp）内最近形心，未命中返回 -1。
+- `ui/ActiveGameScreen.kt`：
+  - `VoronoiBoardGrid` 顶部 `Animatable(0f)` + `LaunchedEffect(Unit) { snapTo(0f); animateTo(1f, tween(620, FastOutSlowInEasing)) }`（`MORPH_DURATION_MS = 620`）；Canvas 用 `VoronoiMorph.vertices` 画插值后的多边形，圆底衬 `alpha * progress` 淡入，数字与坐标 Box 的 `offset` 与上报坐标取 `VoronoiMorph.center`。
+  - 圆容器 `Box` 加 `pointerInput(voronoi) { detectTapGestures { … } }`：坐标 `/ density` 转 dp 后调 `VoronoiHitTest.find`，命中且未完成才回调 `onCardClick`；移除每块 `.clickable` 的正方形热区，`rememberUpdatedState` 读最新 `ui`/`callbacks` 避免重启手势协程。
+- 测试：`VoronoiMorphTest` 6 项（起点居中、超直径等比缩放不越界、t=1 等于原多边形、t=0 落在正方形边界、中心线性插值、进度越界钳制）、`VoronoiHitTestTest` 5 项（形心命中本块、块内点命中本块、圆外不命中、射线法边界用例、缝隙阈值）。
+
+### 24.3 关键设计
+
+1. **插值模型**：位置线性插值（方阵格中心 → Voronoi 形心）+ 形状按极角方向做半径插值（正方形边界半径 `half / max(|cos|,|sin|)` → 多边形半径 `radii[i]`）。Voronoi 块为凸多边形、顶点按极角排序，t=0 时每顶点落在同一正方形边界上且绕满一周，恰为边长 `grid.cell` 的正方形；t=1 时精确回到原多边形。中间态像方块被融化聚拢。
+2. **起点居中且缩放**：`gridLayout` 的坐标系即 `diameter × diameter` 圆容器；方阵按 `scale = min(1, diameter / w, diameter / h)` 整体缩放，保证起点不越界。
+3. **动画时机**：在 `VoronoiBoardGrid` 首次进入组合时播放（选关进入对局 / 主题切到护眼深浅色等拼圆主题）；点击、计时等重组不重播；旋屏导致的尺寸变化也不重播。最短预览 4s，动画 620ms 在预览阶段播完，`FC_BOARD` 的 150ms 延时读到的已是终态坐标，判定与 E2E 不受影响。
+4. **命中判定修正**：`diameter * 0.42` 的正方形热区远大于单块（12 块时块直径约 `diameter / 3.5`），重叠后命中由绘制顺序决定、后绘制的块抢占点击。改为容器级 `detectTapGestures`：多边形包含优先，缝隙退化为最近形心；点击只认卡片 id 的判定链不变。
+
+### 24.4 实测
+
+| 项目 | 结果 |
+| --- | --- |
+| JVM 单测 | **218 项全绿**（新增 `VoronoiMorphTest` 6、`VoronoiHitTestTest` 5） |
+| `run_all_checks.sh` | `ALL CHECKS PASSED` |
+| MuMu 录屏抽帧（30fps） | 方阵（3×4 小方块居中）→ 变形聚拢 → 拼圆；过渡 620ms 落在预览阶段（`tools/p15_morph_strip.png`） |
+| MuMu 护眼深色·热身 | 12 格按序点击全中，`FINISH` / 0 失误 / 3★（修复前同样操作 12 失误） |
+| MuMu release 实测 | 见 §24.4 补充（发版时记录） |
+
+### 24.5 踩坑表
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 热身 12 格按序点击全部失误（结算前「失误 12」） | 拼圆正方形热区 `diameter * 0.42` 相互重叠，命中由绘制顺序而非几何决定 | 改容器级 `detectTapGestures` + 多边形包含命中（`VoronoiHitTest`） |
+| 首版连拍 5 张只截到选包页与终态 | `input tap` 与 `screencap` 都是异步命令，首张截在切屏前、其余已过 620ms | 改 `screenrecord` 录屏 + `ffmpeg` 30fps 抽帧才能看到过渡帧 |
+| 过渡帧块之间有短暂重叠 | 顶点按极角半径插值，各块从正方形向多边形收拢过程中边界交错 | 仅中间态视觉过程，t=1 精确回到无缝拼圆，保留效果 |
+| `Animatable(1f)` 初值导致首帧闪终态再回方阵 | `LaunchedEffect` 在首帧后才 `snapTo(0f)` | 初值直接 `Animatable(0f)`，首次渲染即为方阵起点 |
+
+### 24.6 已知边界
+
+1. 过渡只在「拼圆棋盘首次出现」时播放（进入对局 / 主题切到拼圆）；同一局内「重来」不重播，避免重复动画干扰计时。
+2. 动画曲线固定 `FastOutSlowInEasing` 620ms，未提供设置项开关。
+3. 其余布局（方阵 / 圆环 / 蜂巢 / 花瓣）之间切换无过渡动画。
+4. 8×8=64 块等大格数下未做过渡录屏回归（几何已单测，块更密时中间态重叠会更明显）。

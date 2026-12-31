@@ -2,12 +2,15 @@ package com.myhome.focuscharge.ui
 
 import android.graphics.BitmapFactory
 import android.util.Log
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +45,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -57,6 +62,8 @@ import com.myhome.focuscharge.core.GameSnapshot
 import com.myhome.focuscharge.core.ShapeStyle
 import com.myhome.focuscharge.core.VoronoiCell
 import com.myhome.focuscharge.core.VoronoiGeometry
+import com.myhome.focuscharge.core.VoronoiHitTest
+import com.myhome.focuscharge.core.VoronoiMorph
 import com.myhome.focuscharge.data.Record
 import com.myhome.focuscharge.utils.ScreenAdapt
 import kotlinx.coroutines.delay
@@ -410,10 +417,16 @@ private fun BoardGrid(
     }
 }
 
+/** P15：方阵 → 拼圆过渡时长（ms）；远小于最短预览 4s，进入对局时动画已收尾、坐标稳定。 */
+private const val MORPH_DURATION_MS = 620
+
 /**
  * P13：不规则多边形拼圆的棋盘。用有机 Voronoi 把数字块分割成一个完整圆，
- * 每块大小不一、边缘弯曲、紧密无缝；数字放在每块形心。点击热区仍是形心为
- * 圆心的正方形（上报中心坐标），判定与公平性不变。
+ * 每块大小不一、边缘弯曲、紧密无缝；数字放在每块形心。
+ *
+ * P15：棋盘首次出现时先以规整方阵呈现，再在 [MORPH_DURATION_MS] 内聚拢成拼圆
+ * （中心从方阵格中心移到形心、每个顶点从正方形边界半径过渡到多边形半径）；
+ * 点击命中按「点落在哪块多边形内」统一判定（[VoronoiHitTest]），上报坐标仍是形心。
  */
 @Composable
 private fun VoronoiBoardGrid(
@@ -431,6 +444,21 @@ private fun VoronoiBoardGrid(
     val voronoi = remember(n, diameterDp) {
         VoronoiGeometry.partition(n, diameterDp, seed = n * 31 + ui.cols)
     }
+    // P15：过渡起点——居中于圆容器的方阵（方阵超过圆直径时整体等比缩小，起点不越界）
+    val grid = remember(ui.rows, ui.cols, ui.cellDp, ui.gapDp, diameterDp) {
+        VoronoiMorph.gridLayout(ui.rows, ui.cols, ui.cellDp.toFloat(), ui.gapDp.toFloat(), diameterDp)
+    }
+    // 预计算每块多边形的极坐标顶点，逐帧只做半径与位置插值
+    val polars = remember(voronoi) { voronoi.cells.map { VoronoiMorph.polarOf(it) } }
+    // P15：首次组合（进入对局 / 主题切到拼圆）从方阵聚拢成拼圆；之后点击/计时等重组保持终态
+    val morph = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        morph.snapTo(0f)
+        morph.animateTo(1f, tween(durationMillis = MORPH_DURATION_MS, easing = FastOutSlowInEasing))
+    }
+    val progress = morph.value
+    val currentUi by rememberUpdatedState(ui)
+    val currentCallbacks by rememberUpdatedState(callbacks)
 
     Box(
         modifier = Modifier
@@ -439,12 +467,30 @@ private fun VoronoiBoardGrid(
             .verticalScroll(vScroll),
         contentAlignment = Alignment.Center,
     ) {
-        // 统一大画布：直径 diameter 的方形容器，多边形坐标相对它绝对定位
-        Box(modifier = Modifier.size(voronoi.diameter.dp)) {
-            // 圆形底衬
+        // 统一大画布：直径 diameter 的方形容器，多边形坐标相对它绝对定位。
+        // P15：点击命中改为「点落在哪块多边形内」统一判定（原来的正方形热区在 12 块时相互
+        // 重叠，命中只取决于绘制顺序，会点中相邻块判失误）。
+        Box(
+            modifier = Modifier
+                .size(voronoi.diameter.dp)
+                .pointerInput(voronoi) {
+                    detectTapGestures { offset ->
+                        val u = currentUi
+                        if (!u.playing) return@detectTapGestures
+                        val index = VoronoiHitTest.find(
+                            voronoi.cells,
+                            offset.x / density,
+                            offset.y / density,
+                        )
+                        val card = u.board.getOrNull(index) ?: return@detectTapGestures
+                        if (card.id !in u.occupied) currentCallbacks.onCardClick(card.id)
+                    }
+                },
+        ) {
+            // 圆形底衬（随过渡淡入）
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
-                    color = palette.cardDone.copy(alpha = 0.22f),
+                    color = palette.cardDone.copy(alpha = 0.22f * progress),
                     radius = size.minDimension / 2f,
                     center = center,
                 )
@@ -455,6 +501,8 @@ private fun VoronoiBoardGrid(
                 val sy = size.height / diameterDp
                 ui.board.forEachIndexed { index, card ->
                     val cell = voronoi.cells.getOrNull(index) ?: return@forEachIndexed
+                    val polar = polars.getOrNull(index) ?: return@forEachIndexed
+                    val from = grid.centers.getOrNull(index) ?: cell.centroid
                     val done = card.id in ui.occupied
                     val hinted = ui.hintTargetId == card.id
                     val fill = when {
@@ -463,8 +511,9 @@ private fun VoronoiBoardGrid(
                         else -> palette.cardNormal
                     }
                     val stroke = if (hinted) palette.targetHighlight else palette.cardStroke
+                    val pts = VoronoiMorph.vertices(polar, from, grid.cell, progress)
                     val path = Path()
-                    cell.polygon.forEachIndexed { i, p ->
+                    pts.forEachIndexed { i, p ->
                         val x = p.first * sx
                         val y = p.second * sy
                         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
@@ -474,19 +523,21 @@ private fun VoronoiBoardGrid(
                     drawPath(path, color = stroke, style = Stroke(width = 1.2f))
                 }
             }
-            // 每个块：数字 Text 定位到形心 + 透明热区（点击 + 上报坐标）
+            // 每个块：数字 Text 定位到中心（随过渡从方阵格中心移到形心）+ 上报中心坐标
             ui.board.forEachIndexed { index, card ->
                 val cell = voronoi.cells.getOrNull(index) ?: return@forEachIndexed
+                val polar = polars.getOrNull(index) ?: return@forEachIndexed
+                val from = grid.centers.getOrNull(index) ?: cell.centroid
+                val at = VoronoiMorph.center(polar, from, progress)
                 val done = card.id in ui.occupied
-                val hinted = ui.hintTargetId == card.id
                 val foreground = if (done) palette.cardDoneText else palette.cardText
                 val hotSize = (diameterDp * 0.42f).coerceAtLeast(34f)
                 Box(
                     modifier = Modifier
                         .size(hotSize.dp)
                         .offset(
-                            x = (cell.centroid.first - hotSize / 2f).dp,
-                            y = (cell.centroid.second - hotSize / 2f).dp,
+                            x = (at.first - hotSize / 2f).dp,
+                            y = (at.second - hotSize / 2f).dp,
                         )
                         .onGloballyPositioned { coords ->
                             val p = coords.localToWindow(Offset.Zero)
@@ -495,10 +546,7 @@ private fun VoronoiBoardGrid(
                                 (p.x + coords.size.width / 2f).toInt(),
                                 (p.y + coords.size.height / 2f).toInt(),
                             )
-                        }
-                        .clickable(
-                            enabled = ui.playing && card.id !in ui.occupied,
-                        ) { if (ui.playing && card.id !in ui.occupied) callbacks.onCardClick(card.id) },
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
