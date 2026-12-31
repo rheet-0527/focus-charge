@@ -957,3 +957,77 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 4. **AI 包仍需 30★ 解锁**：新题不会降低门槛，普通用户要累计 30★；E2E 用 debug `--fc_unlock_packs pack_ai` 预置解锁，release 未实际打满 30★。
 5. **网络慢时下载耗时长**：GitHub 资产 CDN 在模拟器网络下波动大（1.2MB 用 3–4 分钟）；无断点续传，失败需用户点重试；E2E 就绪等待已放宽到 300s。
 6. **新题未逐题开局**：E2E 只验证了包详情「共 30 道题」与「存储并购时间线」可见，以及 RAG 全流程通关；10 道 `ai_storage_*` 的棋盘铺设与干扰卡唯一性由 `ContentAssetsTest` 的 81 题全量 `build` 检查覆盖（随机种子 42）。
+
+## 22. P12 实现补充：休息提醒造型轮换 + 题库同步 Runbook（v1.1.3，2026-12-31）
+
+### 22.1 需求
+
+- 用户反馈：「提醒可以变花样啊。譬如弄成圆形的，或其他形状的组合，而不是一直都是正方形这种」。
+- 原实现（P7）：`ActiveGameScreen.kt` 里的 `RestReminderOverlay` 是一张 `organicShape("rest-panel", 0.06f)` 近方形卡片 + 通栏 `OrganicButton("知道了")`，每次弹出外观完全相同。
+- 目标：造型随触发次数变化（圆形 → 花瓣 → 六边形 → 卵石），每次都是「主体造型 + 同形轮廓 + 环绕圆点 + 胶囊按钮」的组合；文案、阈值、关闭与退出清零规则保持不变，配色跟随当前主题。
+
+### 22.2 落地清单
+
+| 文件 | 变更 |
+| --- | --- |
+| `core/RestReminderStyle.kt`（新） | `enum RestReminderStyle(label)`：`CIRCLE 圆形 / BLOSSOM 花瓣 / HEX 六边形 / PEBBLE 卵石`；`count`、`forIndex(index)` 取模回绕（负数安全）。纯 Kotlin |
+| `ui/RestReminderOverlay.kt`（新） | `data class RestReminderUi(message, style)`；`RestReminderOverlay(message, palette, style, onDismiss)` 重写；`restReminderShape(style)` 形状缓存；五瓣花/圆角六边形路径生成；`RestReminderDots` 环绕圆点 Canvas |
+| `ui/ActiveGameScreen.kt` | 删除旧的 `RestReminderOverlay`（原 591–633 行） |
+| `ui/GameViewModel.kt` | `_restReminder` / `restReminder` 由 `String?` 改为 `RestReminderUi?`；新增 `restReminderCount`，触发时 `RestReminderStyle.forIndex(restReminderCount++)`；`FC_REST` 日志追加 `style=<NAME>` |
+| `ui/GameHostScreen.kt` | 浮层调用改传 `reminder.message` 与 `reminder.style` |
+| `core/RestReminderStyleTest.kt`（新） | 3 项：四造型循环、负数/超大序号回绕、标签非空且唯一 |
+| `tools/e2e_mumu.py` | 新增 `--flow rest`；`--flow full` 休息提醒「知道了」`scroll=False`、AI 结算改返回键；`--flow release` 热身点击合并为一条 shell 命令、按结算实际星数校验首页统计 |
+| `docs/题库同步步骤.md`（新） | 题库同步到 APK 的 10 步 Runbook（改题 → 断言 → 升版 → 全量检查 → release 验包 → 清单 → 推送 → GitHub Release → 实测 → 收尾 + 常见问题） |
+| `dist/focus-charge-1.1.3-release.apk` / `dist/version-1.1.3.json` / `dist/release-notes-1.1.3.txt` | 发布产物（清单上传 GitHub 时改名 `version.json`） |
+| `tools/p12_rest_{circle,blossom,hex,pebble}.png` | 四种造型实测截图；`tools/p7_rest.png` 更新为首次弹出（圆形） |
+
+### 22.3 关键设计
+
+- **轮换而非随机**：`RestReminderStyle.forIndex(restReminderCount++)` 在同一进程内按第 1/2/3/4 次触发依次给 圆形/花瓣/六边形/卵石，再循环；确定性使 E2E 可按 `FC_REST … style=<NAME>` 精确断言并逐张截图；计数只在真正触发时递增（4 秒内退出对局不算一次）。
+- **形状几何**（`R = min(w,h)/2 * 0.985`，坐标居中）：
+  - 圆形：`CircleShape`。
+  - 五瓣花：极坐标采样 240 点，`r(t) = R * (0.68 + 0.32 * cos²(2.5 * (t - 3π/2)))`，峰 1.0R、谷 0.68R，正上方对着一片花瓣；瓣尖圆润无尖刺。
+  - 圆角六边形：顶点朝上（`-π/2` 起步），每条边在顶点两侧各切 20% 后以顶点为控制点做 `quadraticBezierTo` 磨圆（`cornerFraction=0.20`）。
+  - 卵石：沿用 `organicShape("rest-pebble", 0.14f)`（`OrganicGeometry` 的 warp 上限 0.15）。
+- **组合装饰**：同 `Shape` 叠两圈透明 `Surface` 细边框（`side` 与 `side*0.90`，`accent` alpha 0.14 / 0.28）；Canvas 画环绕圆点（`ring = 0.465*side`，`startDeg = 270°` 朝上，数量 圆 8 / 花瓣 5 / 六边形 6 / 卵石 3，卵石点半径 0.022·side 其余 0.015·side，alpha 0.5）；主体面板 `0.80*side`；「知道了」改为 `RoundedCornerShape(50)` 胶囊按钮（`minWidth 104dp`、高 50dp），不再是通栏长条。
+- **尺寸自适应**：`BoxWithConstraints` → `side = min(300.dp, min(maxWidth, maxHeight) * 0.84f)`；MuMu 竖屏 `side=300dp`、主体 240dp（内容宽约 180dp，标题 + 两行正文 + 按钮纵向居中）；横屏/小屏等比缩小。
+- **不加动画/音效**：60Hz 对局下 uiautomator dump 本就等待空闲，无限动画会进一步拖慢截图与 E2E；确定性静态组合已满足「变花样」。
+- **兼容性**：浮层仍挂 `GameHostScreen` 的 `restReminder?.let{}`，文本「休息一下」与 `rest_reminder` 配置文案原样保留；`BoxWithConstraints` 背景仍为 `palette.bg.copy(alpha=0.84f)`，不拦截点击（与旧版一致）。
+
+### 22.4 实测（2026-12-31，MuMu Android 15 / API 35）
+
+| 项目 | 结果 |
+| --- | --- |
+| `bash tools/run_all_checks.sh` | `ALL CHECKS PASSED`（251.8s）：JSON 41 / 序列 81 / 0 错 0 警；`unittest` **28**；`sync_version --check` → 1.1.3；注册表 9 包一致；Gradle `BUILD SUCCESSFUL` |
+| JVM 单测 | **190 项 / 37 类**（0 失败 0 跳过；新增 `RestReminderStyleTest` 3 项） |
+| debug APK | 15,930,402 bytes（v1.1.3） |
+| `--flow rest`（debug） | **5 行 PASS**（317.8s）：同一进程连续 4 局依次 `style=CIRCLE` → `BLOSSOM` → `HEX` → `PEBBLE`，每局断言文案、`FC_REST` 仅 1 次、知道了关闭浮层并截图 `p12_rest_*.png` |
+| `--flow upgrade`（release） | **PASS**（451.2s，真实 GitHub）：`dist/focus-charge-1.1.0-release.apk` → 1.1.3，下载 1.3MB（CDN 慢）→ 系统安装器升级 → 首页 v1.1.3 且「最近训练 / 数字冲锋 · 热身」保留 → 再查「当前版本 v1.1.3，已是最新。」；无 FATAL、无 `FC_` |
+| `--flow release`（1.1.3） | **8 行 PASS**（588.5s）：首页「v1.1.3 · 内容包 9 个」、设置/主题/记录/选包（9 包、4/9、`fc_unlock_packs` 无效）、数字热身 12 格通关（本次 2★，见 22.5）、首页「2★ / 1 局 / 1 天」与最近训练、真实 GitHub 检查更新「已是最新版本 v1.1.3」、重启保档、无 FATAL / 无 `FC_` |
+| `--flow full`（debug） | **18 行 PASS**（780s，exit=0）：首页 → 主题 → 设置 → 记录 → 选包 → 数字冲锋·热身 → 记录刷新 → 成就 → 语文·静夜思 → 横屏/旋屏/回竖屏 → 休息提醒（`fc_rest_sec=5`，圆形造型，知道了关闭、不复发、退出清零）→ 英语 10 题 → 图标序列 4 题 → AI 通识 30 题（RAG 全流程 5 目标，结算系统返回键退出）→ 重启保档 → 汇总；无 FATAL |
+| release 构建（1.1.3） | `app-release.apk` **1,301,889 bytes**；`aapt2 dump badging`：`versionCode='5' versionName='1.1.3'`、minSdk 26 / targetSdk 34；`apksigner verify --print-certs` → exit=0、证书 SHA-256 `f623bced…18079`（与 1.0.0–1.1.2 同证书）；`dist/focus-charge-1.1.3-release.apk` SHA-256 `2fb9d38f1412b743cebf29da4ad8da00a3c5dddbad034da905072711f99590d2` |
+| GitHub Release v1.1.3 | id 505383766；资产 `focus-charge-1.1.3-release.apk` 1,301,889 bytes + `version.json` 813 bytes；`releases/latest/download/version.json` 302 → 200 返回 version_code 5 / 1.1.3 |
+
+### 22.5 踩坑
+
+| 现象 | 根因 | 修复 |
+| --- | --- | --- |
+| 编译报 `'public' property exposes its 'internal' type argument RestReminderUi` | `GameViewModel.restReminder` 是 public，数据类初版写了 `internal` | `RestReminderUi` 改 public `data class` |
+| `mumu-cli control -v 0 start` 不启动模拟器 | 该版本 CLI 的子命令是 `launch` | 用 `mumu-cli control -v 0 launch`；沙箱拦其内部 `sc.exe` 但模拟器仍自行完成启动，等 `info` 显示 `is_android_started=true` 再跑 |
+| `--flow rest` 报「日志中未出现: style=CIRCLE」 | 新流程忘记 `install_apk(APK)`，设备上仍是 1.1.2 的旧浮层（`FC_REST` 无 `style=`） | 流程开头加 `install_apk(APK)` 再 `pm clear` |
+| `--flow rest` / `--flow full` 里 `tap_text("知道了")` 300s 找不到文案（或浮层莫名 dismissed 后误判） | `tap_text` 默认 `scroll=True`，在对局 60Hz 刷新时 `locate` 每次 dump 都要等空闲超时，错过首屏后连续 20+ 次滑动找节点，耗时几分钟 | 浮层元素一律 `scroll=False`（始终居中，无需滚动） |
+| `--flow full` 在 AI 结算 `tap_and_expect("返回选关", "返回选包")` 偶发触发 `FC_RESTART`（进了新一局），随后报找不到「返回选关」 | 结算浮层两枚小芯片相邻（再来一局 / 返回选关），一次 uiautomator 定位/点击落到了「再来一局」；实测两枚节点 bounds 正确（返回选关 clickable `[626,1643][807,1769]`）且手动点击正常 | AI 结算改发系统返回键（`input keyevent 4`，BackHandler → `backToIdle()`，等价返回选关）；点芯片路径由 release/其它步骤继续覆盖 |
+| `--flow release` 首通只拿 2★，`首页统计（3 星 / 1 局 / 1 天）` 断言失败 | 模拟器较慢：`tap_text("热身")` 后 5s 睡眠 + `_release_digits` 的 uiautomator dump（等空闲约 6–10s）+ 截图，实际用时被拉到 18–23.5s，超过 3★ 阈值 | 12 次 `input tap` 合并为一条 shell 命令；断言改为从结算浮层读实际星数（`★★☆`），按该星数校验首页「累计星数 / 最近训练」；3★ 阈值未改 |
+| `--flow full` 点「AI 通识」后偶发直接进了「大模型一次生成流程」对局（实测 `FC_START level=ai_fund_llm_pipeline_001`），随后 `expect_prefix("共 30 道题")` 失败 | 慢模拟器 uiautomator dump 单次 2.5–10s，选包页单击后「点击生效→导航」与 dump 交错，`tap_and_expect` 未看到「返回选包」就盲目再点一次，落点漂到下一屏的关卡卡上 | 新增 `enter_pack_detail(name, prefix)`：单击前先看当前屏（已在详情页直接过；对局中先点「退出」回详情；选包页才单击），点击后轮询详情页题量前缀，不再盲目重点；AI 通识步骤改用它 |
+| `git push` / Release API 多次 504；`--flow upgrade` 首次 `expect_text("发现新版本 v1.1.3", 30s)` 超时 | 本机到 GitHub 代理波动；模拟器手动检查更新显示「连接更新服务器超时」 | 循环重试推送/API；等宿主 `curl latest/download/version.json` 恢复 200 后重跑 `--flow upgrade` 通过 |
+
+### 22.6 已知边界（P12）
+
+1. 造型固定四种、按触发序号轮换，不随主题/关卡/文案变化，也不可配置；加新造型需改枚举、形状表、圆点表与 `RestReminderStyleTest`。
+2. 轮换计数只在进程内存中，杀进程/重启后从圆形重新开始，不落盘。
+3. 浮层为静态图形（无呼吸/缩放动画、无音效/震动）。
+4. 四种造型只在 MuMu 1220×2664 竖屏实测；横屏/小屏仅由 `BoxWithConstraints` 等比缩小保证居中不溢出，未截图回归。
+5. 点击热区为胶囊「知道了」按钮与文案节点；外环轮廓、圆点均为纯装饰层，不参与点击。
+6. 若某局在 4s 休息阈值内退出，不消耗造型序号（计数只在 `RestTracker.tick` 首次跨阈值时递增）。
+7. `--flow full` 的 AI 结算改用系统返回键退出（与「返回选关」等价）；直接点结算芯片的路径由 release 流程与其它关卡步骤覆盖。
+8. `--flow release` 的探索性 dump 会拉长实际用时，模拟器慢时首通可能为 2★；首页统计断言按实际星数校验，不代表评分规则变化。

@@ -341,6 +341,40 @@ def expect_prefix(prefix: str, timeout: float = 6.0, scroll: bool = False) -> No
     raise RuntimeError(f"未出现预期前缀文案: {prefix}")
 
 
+def enter_pack_detail(name: str, prefix: str, tries: int = 3) -> None:
+    """从选包页单击进入内容包详情，并确认详情页题量前缀出现。
+
+    慢模拟器上「点击 → 导航」偶发延迟：单击可能被延后到下一屏才生效而误入首个关卡
+    （full 2026-12-31 22:39 实测：点 AI 通识后落到「大模型一次生成流程」对局）。
+    这里不盲目重点，而是先看当前在哪一屏：误入对局就点「退出」回详情页；仍在选包页才再点。
+    """
+    for _ in range(tries):
+        tree = dump_tree()
+        texts = visible_texts(tree)
+        if "退出" in texts and "暂停" in texts:
+            tap_text("退出", scroll=False)
+            time.sleep(1.0)
+            continue
+        if "返回选包" in texts and any(t.startswith(prefix) for t in texts):
+            return
+        if "选择训练内容包" not in texts and "返回选包" in texts:
+            # 停在别的详情页：先回选包页
+            tap_text("返回选包", scroll=False)
+            time.sleep(0.8)
+            continue
+        time.sleep(0.5)
+        tap_text(name, scroll=True)
+        deadline = time.time() + 12.0
+        while time.time() < deadline:
+            tree = dump_tree()
+            texts = visible_texts(tree)
+            if "返回选包" in texts and any(t.startswith(prefix) for t in texts):
+                return
+            if "退出" in texts and "暂停" in texts:
+                break  # 误入对局，下一轮点「退出」
+    raise RuntimeError(f"无法进入内容包详情: {name}（期望文案前缀 {prefix}）")
+
+
 def go_home(max_steps: int = 5) -> None:
     for _ in range(max_steps):
         tree = dump_tree()
@@ -838,7 +872,7 @@ def flow_full(args) -> int:
     tap_and_expect("开始训练", "选择训练内容包")
     expect_text(f"已解锁 {unlocked} / 9 个内容包")
     screenshot("p8_packs_unlocked.png")
-    tap_and_expect("AI 通识", "返回选包")
+    enter_pack_detail("AI 通识", "共 30 道题")
     expect_prefix("共 30 道题")
     expect_text("RAG 全流程", scroll=True)
     expect_text("存储并购时间线", scroll=True)
@@ -863,7 +897,10 @@ def flow_full(args) -> int:
         lambda p: p["records"].get(ai_key, {}).get("play_count", 0) == ai_before + 1,
         "AI 通识写档",
     )
-    tap_and_expect("返回选关", "返回选包")
+    # 结算浮层用系统返回键退出（与「返回选关」等价：backToIdle 回到发起页），
+    # 避免 uiautomator 对相邻「再来一局 / 返回选关」两枚小芯片偶发点错（曾误触再来一局）
+    adb("shell", "input", "keyevent", "4")
+    expect_text("返回选包", timeout=10.0)
     tap_and_expect("返回选包", "选择训练内容包")
     tap_and_expect("返回首页", "开始训练")
     print("[PASS] AI 通识：30 道题（llm-radar 20 题 + 存储与内存生态 10 题），RAG 全流程 5 目标通关写档（fc_unlock_packs 预置解锁）")
@@ -986,18 +1023,21 @@ def flow_release(args) -> int:
     time.sleep(5.0)  # 等 4s 预览倒计时结束进入 PLAYING，否则预览期的点击会被忽略
     cells = _release_digits(12)
     screenshot("p9_release_board.png")
-    for idx in sorted(cells):
-        x, y = cells[idx]
-        adb("shell", "input", "tap", str(x), str(y))
-        time.sleep(0.12)
+    # 12 次点击合并成一条 shell 命令：逐次 adb 往返在慢机器上会把总耗时拖过 3★ 阈值（曾只得 2★）
+    adb("shell", "; ".join(f"input tap {cells[i][0]} {cells[i][1]}" for i in sorted(cells)))
     expect_text("完成！", timeout=10.0)
     expect_text("再来一局")
     expect_text("返回选关")
     time.sleep(0.8)
-    assert "新成就：初次专注" in visible_texts(dump_tree()), "首通结算未提示「新成就：初次专注」"
+    result_texts = visible_texts(dump_tree())
+    assert "新成就：初次专注" in result_texts, "首通结算未提示「新成就：初次专注」"
+    # 星数取结算浮层的三颗星文案（模拟器慢时探索性 dump 会拉长用时，可能得 2★）：按实际星数校验统计聚合
+    star_text = next((t for t in result_texts if len(t) == 3 and set(t) <= {"★", "☆"}), "")
+    assert star_text and "★" in star_text, f"结算未显示星数: {sorted(result_texts)}"
+    stars = star_text.count("★")
     screenshot("p9_release_result.png")
     assert "FC_" not in debug_log(), "release 对局仍输出调试日志"
-    print("[PASS] release 数字冲锋·热身：12 格按序点完 → 完成！/ 再来一局 / 新成就：初次专注")
+    print(f"[PASS] release 数字冲锋·热身：12 格按序点完 → {stars}★ / 完成！ / 再来一局 / 新成就：初次专注")
 
     # 6. 回首页看最近训练与统计（release 无法 run-as，以界面为准）
     tap_and_expect("返回选关", "返回选包")
@@ -1011,8 +1051,10 @@ def flow_release(args) -> int:
     assert any(t.startswith("连续打卡") and "最近打卡" in t for t in home_texts), \
         f"首页打卡行异常: {sorted(home_texts)}"
     assert "完成第一局，点亮你的专注记录" not in home_texts, "通关后首页仍显示空档提示"
-    assert "3" in home_texts and home_nodes.count("1") >= 2, \
-        f"首页统计（3 星 / 1 局 / 1 天）异常: {sorted(home_texts)}"
+    assert str(stars) in home_texts and home_nodes.count("1") >= 2, \
+        f"首页统计（{stars} 星 / 1 局 / 1 天）异常: {sorted(home_texts)}"
+    assert any(t.startswith(f"{stars}★ · ") for t in home_texts), \
+        f"首页最近训练星数异常: {sorted(home_texts)}"
     screenshot("p9_release_home_after.png")
 
     # 7. 重启保档：最近训练 / 统计 / 记录页均保留
@@ -1029,7 +1071,7 @@ def flow_release(args) -> int:
     assert any(t.startswith("连续打卡") and "最近打卡" in t for t in home_after), \
         f"重启后打卡行丢失: {sorted(home_after)}"
     assert "完成第一局，点亮你的专注记录" not in home_after, "重启后首页回退为空档"
-    assert "3" in home_after and home_after_nodes.count("1") >= 2, "重启后统计丢失"
+    assert str(stars) in home_after and home_after_nodes.count("1") >= 2, "重启后统计丢失"
     tap_and_expect("记录", "训练记录")
     expect_text("数字冲锋 · 热身", scroll=True)
     expect_prefix("最佳 ", scroll=True)

@@ -4,6 +4,30 @@
 
 ## [未发布]
 
+### 新增（P12 休息提醒造型轮换 + 题库同步 Runbook，2026-12-31，v1.1.3）
+- **休息提醒不再固定为方形卡片**：四种造型按触发序号轮换（圆形 → 五瓣花 → 圆角六边形 → 卵石），每次弹出是「造型主体 + 两圈同形细轮廓 + 环绕圆点 + 胶囊按钮」的组合。
+  - `core/RestReminderStyle.kt`：造型枚举（`CIRCLE / BLOSSOM / HEX / PEBBLE`，`label` 中文名），`forIndex(index)` 取模回绕（负数安全），纯 Kotlin，JVM 可测。
+  - `ui/RestReminderOverlay.kt`（从 `ActiveGameScreen.kt` 拆出重写）：主体 `CircleShape` / 五瓣花（极坐标 240 点，半径 0.68R–1.0R 的余弦平方，正上方对着一片花瓣）/ 圆角六边形（顶点沿边切 20% + 二次贝塞尔磨圆）/ 卵石（`organicShape("rest-pebble", 0.14f)`）；装饰为同造型两圈轮廓（`side` 与 `side*0.90`）+ Canvas 环绕圆点（圆 8 / 花瓣 5 / 六边形 6 / 卵石 3）+ 高 50dp 的胶囊圆角「知道了」按钮；尺寸 `side = min(300dp, min(maxW, maxH) * 0.84)`、主体 `side * 0.80`，竖屏横屏都居中；配色全部取当前主题 `UiPalette`。
+  - 文案（「休息一下」/ `rest_reminder` 配置文案）、触发规则（`RestReminder` 累计活跃时间到阈值弹一次）、关闭行为（点「知道了」本轮不再弹、退出对局清零）均未变。
+  - `ui/GameViewModel.kt`：`restReminder` 改为 `StateFlow<RestReminderUi?>`（`message + style`），`restReminderCount` 每次触发递增选造型；debug 日志 `FC_REST sec=… triggered style=<NAME>`。
+  - `ui/GameHostScreen.kt`：向浮层传 `style`；`ui/ActiveGameScreen.kt` 移除旧 24dp 通栏卡片的 `RestReminderOverlay`。
+- **题库同步 Runbook**：新增 `docs/题库同步步骤.md`（改 `sequences.json`/`manifest.json` → 同步三处硬编码题量断言 → 升 `versionCode`/`sync_version.py` → `run_all_checks.sh` → `assembleRelease` 验包 → `make_update_manifest.py` → 提交打 tag → GitHub Release 上传 APK 与 `version.json` → `--flow upgrade/--flow release/--flow full` 实测 → 文档收尾，附常见问题表）。
+- 版本与发布：`versionCode 5 / versionName 1.1.3`，`app_config.app_version` 同步；GitHub Release **v1.1.3**（id 505383766）资产 `focus-charge-1.1.3-release.apk`（1,301,889 bytes，SHA-256 `2fb9d38f1412b743cebf29da4ad8da00a3c5dddbad034da905072711f99590d2`）与 `version.json`（813 bytes，version_code 5）；`latest/download/version.json` 实测 302 → 200 返回 1.1.3。
+- E2E（`tools/e2e_mumu.py`）：新增 `--flow rest`（清数据 + `fc_rest_sec 4`，同一进程连续 4 局依次断言 `style=CIRCLE/BLOSSOM/HEX/PEBBLE`、截图 `p12_rest_circle/blossom/hex/pebble.png`、每局只弹一次、知道了关闭）；`--flow full` 的「知道了」改 `scroll=False`、AI 结算改系统返回键退出、进入 AI 通识详情改用 `enter_pack_detail`（单击前先判断当前屏，误入对局则点「退出」恢复，不盲目重点）；`--flow release` 热身 12 次点击合并为一条 shell 命令并按结算实际星数校验首页统计。
+
+### 测试（P12）
+- `bash tools/run_all_checks.sh` → `ALL CHECKS PASSED`（251.8s）：配置校验 JSON 41 / 序列 81 / 0 错误 0 警告；`unittest` **28 项全绿**；`sync_version --check` → 1.1.3；注册表 9 包一致；Gradle `BUILD SUCCESSFUL`。
+- JVM 单测 **190 项全绿**（37 个测试类，0 失败 0 跳过；新增 `RestReminderStyleTest` 3 项：四种造型循环轮换 / 负数与超大序号回绕 / 标签非空且不重复）；debug APK **15,930,402 bytes**。
+- 休息提醒造型轮换 `--flow rest`：**5 行 PASS**（317.8s）——第 1 局 `CIRCLE`、第 2 局 `BLOSSOM`、第 3 局 `HEX`、第 4 局 `PEBBLE`，每次均断言文案「休息一下」「已经练了 5 分钟，休息一下眼睛吧」、`FC_REST` 只打一次、点「知道了」浮层关闭；截图 `tools/p12_rest_*.png`。
+- release 跨版本升级 `--flow upgrade`：**PASS**（451.2s，真实 GitHub 网络）——`dist/focus-charge-1.1.0-release.apk` → 旧版静默发现 v1.1.3（稍后）→ 热身留档 → 设置「检查更新」→ 下载 1.3MB（模拟器到 GitHub CDN 慢）→ 系统安装器升级 → 首页 v1.1.3 且「最近训练 / 数字冲锋 · 热身」保留 → 再查「当前版本 v1.1.3，已是最新。」；无 FATAL、无 `FC_`。
+- release 实跑 `--flow release`：**8 行 PASS**（588.5s）——首页「v1.1.3 · 内容包 9 个」、设置音效开关往返、主题页 8 套/3 已解锁、记录空态、选包 9 包/4 已解锁/`fc_unlock_packs` 无效、数字热身 12 格通关（本次结算 2★：模拟器慢，uiautomator dump 等待拉长用时，已改为按结算实际星数校验首页「2★ / 1 局 / 1 天」与最近训练）、真实 GitHub 检查更新「已是最新版本 v1.1.3」、重启保档、无 FATAL / 无 `FC_`。
+- debug 全流程 `--flow full`：**18 行 PASS**（780s，exit=0）——休息提醒圆形造型（第 9b 步 `FC_REST sec=5.0 triggered style=CIRCLE`、`知道了` 用 `scroll=False` 关闭且不复发）、AI 通识 30 题（RAG 全流程 5 目标通关，结算改用系统返回键退出）、重启保档一致。
+- release 构建（1.1.3）：`app-release.apk` **1,301,889 bytes**；`aapt2 dump badging`：`versionCode='5' versionName='1.1.3'`、minSdk 26 / targetSdk 34；`apksigner verify --print-certs` → `exit=0`，证书 SHA-256 `f623bcedd2024fd2591459033ad39465d45dadd7c2165ecf105a33b514f18079`（与 1.0.0–1.1.2 同证书）。
+- 坑：`RestReminderUi` 声明 `internal` 再暴露到 public `StateFlow` 编译报错（改 public data class）；MuMu 要用 `mumu-cli control -v 0 launch` 启动（`start` 无效），沙箱会拦其内部 `sc.exe` 但模拟器仍自行启动；`--flow rest` 首版漏 `install_apk(APK)` 跑到设备上的旧 1.1.2（无 `style=` 日志）；浮层「知道了」用 `scroll=True` 定位会在 60Hz 对局里连续滑动 20+ 次、300s 找不到（改 `scroll=False`）；`--flow full` 点「返回选关」偶发命中相邻「再来一局」（改系统返回键退出结算）、点「AI 通识」偶发误入首个关卡（慢 dump 下 `tap_and_expect` 重试重点，落点漂到关卡卡上；改 `enter_pack_detail` 单次点击 + 按当前屏恢复）；GitHub 网络波动时 `git push` 多次 504、`--flow upgrade` 曾因模拟器「连接更新服务器超时」失败，恢复后重跑通过。
+
+### 产物（P12）
+- `dist/focus-charge-1.1.3-release.apk`、`dist/version-1.1.3.json`、`dist/release-notes-1.1.3.txt`；`tools/p12_rest_circle.png` / `p12_rest_blossom.png` / `p12_rest_hex.png` / `p12_rest_pebble.png`；`docs/题库同步步骤.md`；`tools/p7_rest.png` 更新为新圆形造型。
+
 ### 新增（P11 AI 通识扩充「存储与内存生态」10 题 + v1.1.2 发版，2026-12-31）
 - 内容：`pack_ai` 由 20 题扩到 **30 题**，新增 `ai_storage_*` 10 题，`tags = ["AI 通识", "存储与内存"]`、`source = "AI 通识课·存储与内存生态：…"`：
   - `ai_storage_hierarchy_001` 存储层次由快到慢（寄存器缓存 → HBM 显存 → 系统内存 → 固态硬盘 → 机械硬盘 → 磁带归档）
