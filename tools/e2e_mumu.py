@@ -1426,7 +1426,9 @@ def flow_upgrade(args) -> int:
     set_install_permission(True)
     adb("logcat", "-c")
     adb("shell", "am", "start", "-n", ACTIVITY)
-    expect_text("开始训练", timeout=15.0)
+    # 旧版 1.1.0 已带启动静默检查：首启清数据后 last_check_ms=0，会直接从 GitHub 发现新版本
+    expect_text(f"发现新版本 v{new_ver}", timeout=30.0)
+    tap_and_expect("稍后", "开始训练")
     expect_text(f"v{OLD_VERSION} · 内容包 9 个")
     # 2. 热身一局留下存档
     _play_warmup_and_home()

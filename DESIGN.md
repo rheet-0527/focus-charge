@@ -781,3 +781,105 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 6. 未提供签名环境变量时 release 会回退 debug 签名（仅用于本地验证构建，不可分发）；`dist/` 产物对应上面列出的 SHA-256，重建若改代码需重新记录。
 7. `tools/e2e_mumu.py` 的 `--flow full` / `--flow single` 仍只针对 debug 包（依赖 `FC_*` 日志与 `run-as` 读档）；`--flow release` 只针对 release 包。`tools/perf_gfxinfo.py --apk release` 依赖 `app/build/outputs/apk/release/app-release.apk` 存在。
 8. 本次只产出 debug + release 两个 APK，未产出 AAB、未上传任何应用商店。
+
+---
+
+## 20. P10 实现补充：应用内在线升级（GitHub Releases 通道）v1.1.1（2026-12-31）
+
+方案 1「自建更新通道」：代码与发布包托管在公开仓库 `https://github.com/rheet-0527/focus-charge`；每个版本的 GitHub Release 同时挂 `version.json`（清单）与 `focus-charge-<ver>-release.apk`。App 固定从 `https://github.com/rheet-0527/focus-charge/releases/latest/download/version.json` 检查更新，下载 APK 校验 `size_bytes` + `sha256`，再经 FileProvider 交给系统安装器覆盖安装（同签名、versionCode 递增、存档保留）。零新增依赖：网络用 `HttpURLConnection`、清单解析用既有 `MiniJson`、哈希用 `MessageDigest`。
+
+### 20.1 落地清单
+
+| 模块 | 文件 | 说明 |
+| --- | --- | --- |
+| 清单与解析 | `update/UpdateManifest.kt` | `UpdateManifest(versionCode, versionName, apkUrl, sha256, sizeBytes, notes)`；`parse` 中文报错（非对象 / 缺 version_code / version_name 非法 / 缺 apk_url / sha256 非 64 位十六进制 / 缺 size_bytes，sha256 统一小写）；`resolveApkUrl` 把相对 `apk_url` 解析到清单同目录（`.../latest/download/<文件名>`），绝对 http/https 原样使用 |
+| 偏好 | `update/UpdatePrefs.kt` | `UpdatePrefsState(lastCheckMs=0, skippedVersionCode=0)` 存 `filesDir/update_state.json`（`MiniJson`，损坏/缺失回退默认） |
+| 网络 | `update/UpdateFetcher.kt`、`update/UpdateDownloader.kt` | `HttpUpdateFetcher`：`HttpURLConnection` 自动跟随 302（GitHub `latest/download` → 302 → `release-assets.githubusercontent.com` → 200），`Accept: application/json` + `Cache-Control: no-cache`，非 2xx 抛 `UpdateHttpException(code)`；`HttpUpdateDownloader`：流式 16KB 缓冲写 `File.createTempFile("update-", ".part", dir)` 后 `renameTo`，异常删临时文件再抛 |
+| 校验与格式 | `update/Sha256.kt`、`update/UpdateFormat.kt` | 文件 SHA-256；`formatBytes`、`percent` |
+| 控制器 | `update/UpdateController.kt` | `StateFlow<UpdateState>`：`Idle / Checking / UpToDate(versionName) / Available(manifest) / Downloading(manifest, downloaded, total) / Ready(manifest, apkPath, needsPermission) / Failed(message, manifest?)`；`checkOnLaunch / checkManual / download / install / onAppResume / cancelDownload / dismiss / retry`；构造可注入 fetcher/downloader/installer/prefs/nowMs/ioDispatcher/logger（JVM 全可测） |
+| 安装器 | `update/UpdateInstaller.kt`、`update/AndroidUpdateInstaller.kt` | `FileProvider.getUriForFile(ctx, "$pkg.fileprovider", apk)` + `ACTION_VIEW` + `FLAG_GRANT_READ_URI_PERMISSION or FLAG_ACTIVITY_NEW_TASK`；未授权跳 `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES` |
+| Android 接入 | `app/src/main/AndroidManifest.xml`、`res/xml/file_paths.xml`、`app/src/debug/AndroidManifest.xml` | 增 `INTERNET`、`REQUEST_INSTALL_PACKAGES` 权限与 `androidx.core.content.FileProvider`（`authorities=${applicationId}.fileprovider`，仅暴露 `<cache-path name="update" path="update/" />`）；debug 单独 `usesCleartextTraffic="true"`（仅 E2E 本机 HTTP 用），release 不合并、只走 HTTPS |
+| UI | `ui/UpdateOverlay.kt`、`ui/GameHostScreen.kt`、`ui/SettingsScreen.kt`、`ui/GameViewModel.kt`、`ui/MainActivity.kt` | 仅 `phase == IDLE` 时挂更新浮层（七态文案：发现新版本 vX / 安装包已就绪 / 去开启安装权限 / 立即安装 / 正在下载 N% / 已是最新版本「当前版本 vX，已是最新。」/ 检查更新失败或更新失败 / 知道了·重试·重新检查·取消下载·稍后·关闭）；设置页「关于」卡下新增「检查更新」卡（`updateSummary` 状态副标题）；`MainActivity.onResume()` → `vm.onAppResumed()`；debug `--es fc_update_url <url>` 覆盖清单地址（`BuildConfig.DEBUG` 门禁） |
+| 配置 | `assets/config/app_config.json` + `assets/config/schema/app_config.schema.json` | 新增 `update_manifest_url`（可选，`^https://`） |
+| 工具链 | `tools/make_update_manifest.py`、`tools/test_update_manifest.py` | 零依赖生成/校验 `version.json`（版本号读 `build.gradle.kts`，`apk_url` 只写文件名，`--check` 忽略 notes 比对 version_code/version_name/apk_url/sha256/size_bytes）；5 项单测；`test_validator.py` +2 项（`update_manifest_url` 必须 https、可选） |
+| E2E | `tools/e2e_mumu.py` | `--flow update`（debug：本机 `ThreadingHTTPServer` + `adb reverse`，旧版 1.1.0 debug → 当前源码 9 步）；`--flow upgrade`（release：`dist/focus-charge-1.1.0-release.apk` → GitHub 最新 Release，真实网络）；`--flow release` 增「检查更新 → 已是最新」；新增 `complete_system_install` / `clean_installer_task` / `set_install_permission` / `package_version` / `UpdateServer` |
+
+### 20.2 关键设计
+
+- **清单与 APK 同源**：`version.json` 的 `apk_url` 只写文件名，App 相对清单目录解析，GitHub `releases/latest/download/` 下清单与 APK 由同一次 Release 指向同一个 tag，避免「清单已更新、APK 还是旧版」的错配。
+- **检查节流与打扰策略**：静默检查成功后写 `last_check_ms`，`minSilentIntervalMs = 6h` 内再启动直接跳过；静默「已是最新」不改状态、不弹窗；静默失败只在 debug 日志记 `FC_UPDATE check failed`、不打断用户；用户点「稍后」记 `skipped_version_code`，静默不再提示同一版本（手动检查、更高版本不受影响）；手动检查不受节流/跳过限制，总是请求并展示结果（发现新版、已是最新、失败含中文原因）。
+- **下载与校验**：缓存路径 `cacheDir/update/update-<versionCode>.apk`；进入 `download` 时若缓存已存在且大小、SHA-256 匹配直接 `Ready`；进度回调节流到 50 步（`percent` 变化才更新状态）；`downloadGeneration` 递增 + 状态双重拦截，取消后旧协程的回调不再改状态；下载完成校验 `size_bytes` 与 `sha256`，不符删文件进 `Failed`（「安装包校验失败（SHA-256 不一致）」），HTTP 错误映射「服务器返回 HTTP N」，网络错误映射中文原因。
+- **安装门**：`install()` 先复核文件存在且 SHA-256 仍匹配（「安装包已失效，请重新下载」）；`canRequestPackageInstalls()` 为 false 时打开系统授权页并停在 `Ready(needsPermission=true)` → 浮层按钮「去开启安装权限」；用户返回后 `onAppResumed()` 调 `onAppResume()` 刷新权限，按钮自动变「立即安装」。
+- **状态机与日志（仅 debug）**：`check start source=launch|manual`、`check skipped`、`available version=… code=…`、`up_to_date current=… silent=…`、`check failed msg=…`、`download start/failed`、`ready version=… needsPermission=…`、`install need_permission`、`install permission granted`、`install launched version=…`、`download cancelled`、`dismissed`，统一 `Log.d("FocusChargeE2E", "FC_UPDATE …")`，release 受 `BuildConfig.DEBUG` 门禁不输出。
+- **版本链**：`1.0.0`（code 1）无更新逻辑，已装 1.0.0 的设备只能手动安装 1.1.0 一次；`1.1.0`（code 2）是首个带在线升级的版本（GitHub Release v1.1.0，`focus-charge-1.1.0-release.apk` 1,286,713 bytes + `version.json` 774 bytes）；`1.1.1`（code 3，本次提交 `1e4fbf1`，tag `v1.1.1`）为在线升级目标版本，相对 1.1.0 应用代码仅版本号变化（清单与 E2E 改动在工具侧）。
+- **发版流程**：`sync_version.py` 同步 `app_version` → `gradle assembleRelease`（环境变量注入签名）→ 复制 `dist/focus-charge-<ver>-release.apk` → `python tools/make_update_manifest.py --apk … --notes-file … --out dist/version-<ver>.json` → 创建 GitHub Release 并上传 APK 与**必须命名为 `version.json`** 的清单 → `curl -L .../releases/latest/download/version.json` 自检 302→200。
+
+### 20.3 实测结果
+
+**工具 / 单测**（`bash tools/run_all_checks.sh` → `ALL CHECKS PASSED`，55.0s）：
+
+| 检查 | 结果 |
+| --- | --- |
+| 配置与内容校验 | JSON 41 个、序列 71 条、错误 0、警告 0（含 `update_manifest_url` schema 校验） |
+| Python `unittest` | **28 项全绿**（`test_validator.py` 17 = 原 15 + `update_manifest_url` 2；`test_perf.py` 6；`test_update_manifest.py` 5） |
+| 一致性 | `sync_version --check` → 版本号一致：1.1.1；`sync_registry --check` → 9 个内容包 |
+| JVM 单测 | **187 项全绿**（36 个测试类，0 失败 0 跳过）：新增 `UpdateManifestParserTest` 5、`UpdatePrefsTest` 2、`UpdateControllerTest` 18、`HttpUpdateTest` 6（`ServerSocket` 自写 `MiniHttpServer`，覆盖 200/302/404/500、流式下载、.part 清理、SHA-256 已知向量 `abc`） |
+| Gradle | `BUILD SUCCESSFUL`，`assembleDebug` 与 `testDebugUnitTest` 通过 |
+
+**debug 全在线升级链路**（`py -3 tools/e2e_mumu.py --flow update --keep-emulator`，250.3s，**9 步 / 10 行 PASS**）：
+
+1. 旧版 v1.1.0（code 2）debug 清数据、dead_url 冷启动、热身 12 格通关写档（`records["pack_number:warmup"]` 存在）
+2. 本机更新服务发布 v1.1.1 → 冷启动静默检查弹「发现新版本 v1.1.1」（含说明/大小/立即更新/稍后，日志 `FC_UPDATE available version=1.1.1`）
+3. 未授权「安装未知应用」：立即更新 → 下载校验 → `Ready(needsPermission=true)`「安装包已就绪 / 去开启安装权限」→ 跳系统授权页（App 退后台）→ 模拟用户开权限返回 → 变「立即安装」（`FC_UPDATE install permission granted`）
+4. 点立即安装 → 系统安装器自动完成升级（`tapped []`）→ `dumpsys package` v1.1.1/code 3 → 冷启动首页「v1.1.1 · 内容包 9 个」→ `records / checkin / recent_runs / achievements / unlocked_packs / unlocked_themes` 与升级前完全一致，无 FATAL
+5. 手动检查更新（服务端 v1.9.9）：发现 → 下载 → 授权门往返 → 立即安装 → 稍后关闭（`FC_UPDATE dismissed`）
+6. SHA-256 置全 0：显示「更新失败 / 安装包校验失败（SHA-256 不一致）」并清理残留，关闭回设置页
+7. 服务端 HTTP 500：「检查更新失败 / 服务器返回 HTTP 500」→ 服务恢复后「重新检查」发现新版本
+8. 服务端 v1.1.1：「已是最新版本 / 当前版本 v1.1.1，已是最新。」→ 知道了关闭
+9. 稍后 + 6 小时节流：清数据首启弹窗 → 稍后 → 再冷启动不弹（无 `FC_UPDATE available`）且手动检查仍可发现新版本
+截图 `tools/p10_update_*.png`（available / ready_permission / ready / upgraded / manual / sha_failed / http500 / uptodate）。
+
+**release 跨版本在线升级**（`--flow upgrade`，181.0s，真实 GitHub 网络 + 系统安装器）：卸包 → 装 `dist/focus-charge-1.1.0-release.apk`（无 `DEBUGGABLE`）→ 清数据冷启动即被旧版自带静默检查发现 v1.1.1（点稍后）→ 热身留档 → 设置 → 检查更新（真实 `latest/download/version.json`）→ 下载 → 校验 → 「安装包已就绪」→ 立即安装 → 系统安装器完成升级 → 新版本首页「v1.1.1 · 内容包 9 个」+「最近训练 / 数字冲锋 · 热身」保留 → 再查「已是最新版本 / 当前版本 v1.1.1，已是最新。」；无 FATAL、全程无 `FC_` 日志。
+
+**release 全流程实跑**（`--flow release`，218.7s，**8 行 PASS**）：首页（含「v1.1.1 · 内容包 9 个」）→ 设置页音效开关往返 + 主题页 → 记录页空态 → 选包页 9 包 / 4/9 / `fc_unlock_packs` 无效 → 数字热身 12 格通关 → 设置「检查更新」真实 GitHub → 「已是最新版本」→ 知道了 → 重启保档、无 FATAL、无 `FC_`。
+
+**GitHub 发布**：
+
+| 项 | v1.1.0 | v1.1.1 |
+| --- | --- | --- |
+| 源码 commit / tag | `eb9cb0a` / `v1.1.0` | `1e4fbf1` / `v1.1.1`（tag 在 E2E 工具微调之前） |
+| Release id | 504801467 | 504826462 |
+| APK 资产 | `focus-charge-1.1.0-release.apk` 1,286,713 bytes，SHA-256 `88ac9111…06ca18` | `focus-charge-1.1.1-release.apk` 1,286,709 bytes，SHA-256 `12906e18954e84b2e34c3de08a2984eff5262fe336fc16d890c88e62d17acfa6` |
+| version.json 资产 | `version.json` 774 bytes（version_code 2） | `version.json` 549 bytes（version_code 3） |
+| 签名 | v2，证书 SHA-256 `f623bced…18079`（与 1.0.0 同证书，DN `CN=FocusCharge, OU=Personal, O=MyHome, L=Local, ST=Local, C=CN`） | 同上 |
+| `latest/download/version.json` | 302 → 200 | 302 → 200（返回 version_code 3 / 1.1.1） |
+
+**回归**：`--flow full`（debug）**18 行 PASS**（17 项断言 + 汇总，10m57s）：首页 → 设置页三开关/档位/方向（新增「检查更新」卡不影响滚动定位）→ 主题页 → 记录页 → 选包 → 数字热身 → 成就 → 静夜思 → 横屏重排/旋屏保状态 → 休息提醒 → 英语 → 图标序列 → AI 通识 → 重启保档，无 FATAL；`--flow single --pack pack_number --level warmup --level-label 热身 --verify-disturb-off --verify-replay` 通过（123.9s）：关干扰零粒子 → 12 格 3★/0 失误 → 再来一局不误写 → 重启保档。
+
+### 20.4 踩坑
+
+| 现象 | 根因 | 修复 |
+| --- | --- | --- |
+| `HttpUpdateTest` 编译报 `Unresolved reference: sun` | Android JVM 单测的 JDK 模块里没有 `com.sun.net.httpserver` | 测试内用 `ServerSocket` 自写 `MiniHttpServer`（路由 `status/body/headers`，302 带 `Location` + `Content-Length: 0`） |
+| `UpdateControllerTest` 15 项失败：静默检查直接 `Skipped` | `lastCheckMs` 默认 0 与「刚检查过」混淆：`(now - 0) < 6h` 在测试时钟 `now=1_000_000L` 下被判为节流中 | 测试基准时钟改 `BASE_NOW = 2_000_000_000_000L`（生产设备时间远大于 6h）；边界记入 20.5 |
+| 静默检查「已是最新」把状态写成 `UpToDate` 导致启动弹「已是最新」浮层 | `fetchOutcome` 未区分静默 | `if (!silent) _state.value = UpdateState.UpToDate(currentVersionName)` |
+| `processDebugMainManifest FAILED: Error parsing debug/AndroidManifest.xml` | XML 注释里写了 `--` | debug 清单注释改写，去掉双连字符 |
+| `--flow update` 找不到「发现新版本 v1.9.9」/「设置」 | `appops set PKG REQUEST_INSTALL_PACKAGES default` 会杀进程（`ActivityManager: Killing … : REQUEST_INSTALL_PACKAGES changed`） | 改权限前先 `am force-stop PKG`，改完再冷启动；节流靠已完成检查写入的 `last_check_ms`（用 `manifest_url` 冷启动而非 dead_url） |
+| 更新浮层出现后 `expect_text("开始训练")` 失败 | 浮层全屏遮住首页，底层文案不在无障碍树 | 浮层态直接断言「发现新版本 v…」「立即更新」等浮层文案，点「稍后」后再断言「开始训练」 |
+| 系统安装器显示「已安装应用。」但 `dumpsys package` 仍是 1.1.0 / code 2、`tapped []` | MuMu（OPPO Android 15 底包）定制安装器：上一次失败诊断留下的 `InstallSuccess` 任务还在后台，新 `ACTION_VIEW` intent 被投递到旧任务并立即返回（`START … result code=2 START_DELIVERED_TO_TOP`，`realActivity=InstallStart` 但 `topActivity=InstallSuccess`），根本没创建安装会话（`/data/system/install_sessions.xml` 22 字节未变、`/data/system/packages.xml` 10:27 未动） | `clean_installer_task()`：每次调起安装器前与安装成功后 `am force-stop com.android.packageinstaller`；清掉残留任务后重跑，系统走 `MuMuInstallStaging` 真实安装，版本变为 1.1.1 |
+| 第 8 步「当前版本 v1.1.1」找不到 | 浮层正文是单节点「当前版本 v1.1.1，已是最新。」，`locate` 只做精确匹配 | 断言改为完整正文 `当前版本 v{ver}，已是最新。`（`--flow release` / `upgrade` 同步改） |
+| `--flow upgrade` 装旧版 1.1.0 release 冷启动后等不到「开始训练」 | 1.1.0 本身就带启动静默检查，清数据后 `last_check_ms=0` 立即从真实 GitHub 发现 v1.1.1 并弹浮层 | 流程改为：等「发现新版本 v1.1.1」→ 点「稍后」→ 首页断言 → 热身 → 设置里再手动检查（手动不受跳过影响） |
+| MuMu 上 API 35 的安装确认 | 应用调起 `ACTION_VIEW` 后系统安装器直接自动完成安装，没有「安装/更新」按钮可点（`tapped []`） | `complete_system_install` 轮询 `dumpsys package` 版本号；按需点击「继续安装/安装/更新/确定/Install/Update」兼容需要确认的镜像 |
+
+### 20.5 已知边界（P10）
+
+1. **不能静默安装**：Android 平台限制，最终仍由系统安装器弹确认（Android 8+ 首次需在系统页允许「安装未知应用」）；MuMu API 35 镜像自动完成安装只是该镜像行为，真机通常还要点一次「更新/安装」。`InstallSuccess` 之后应用被系统重启，升级前未保存的对局内进度不保留（存档已落盘的不受影响）。
+2. **依赖 GitHub 可达**：清单与 APK 都在 `github.com` / `release-assets.githubusercontent.com`；网络不可达、被限流或超时会进入 `Failed` 并给中文原因，需用户重试；无断点续传、无后台下载、无自动重试退避；下载中进程被杀只留下 `.part` 临时文件（下次下载另建临时文件，不续传）。
+3. **更新清单未做签名**：依赖 HTTPS（GitHub）与 APK 的 SHA-256 校验保证传输一致与包完整；清单本身无额外数字签名，仓库或 GitHub 账号被控时可发布恶意版本（同签名才能覆盖安装，但 keystore 也在本机 `release/`）。
+4. **同签名同包名**：更新包必须用同一 keystore（证书 SHA-256 `f623bced…18079`）签名且 `versionCode` 大于当前；keystore 丢失则已装用户无法在线升级，只能卸载重装（丢存档）。
+5. **1.0.0 无法在线升级**：1.0.0 没有 `INTERNET` 权限与更新逻辑，只能手动安装 1.1.0 及以后版本一次；之后才能在线升级。
+6. **静默检查时钟边界**：`last_check_ms=0` 表示从未检查，但若设备时钟早于 1970-01-01 06:00（或回拨到 `last_check_ms` 之前/6 小时内异常区间），静默检查会被当成节流中而跳过；手动检查始终可用。清应用数据或重装会重置节流与跳过记录。
+7. **release 只走 HTTPS**：`usesCleartextTraffic` 只在 debug 清单开启（供 E2E 本机 `http://127.0.0.1` 服务用），release 清单强制 `^https://` 的 `update_manifest_url`；把清单换到非 HTTPS 地址会被 schema 校验与解析拒绝。
+8. **公开仓库**：仓库、源码、Release APK 与清单对所有人公开；不含 keystore 与口令（`release/` 在 `.gitignore`）。
+9. **E2E 只在 MuMu（Android 15 / API 35，x86_64）实测**：`--flow update` 依赖本机 HTTP 服务 + `adb reverse` + debug `--es fc_update_url`；`--flow upgrade` 依赖模拟器可访问 GitHub 与 `appops` 授权；真机 arm64 的安装确认交互与国产 ROM 安装器拦截（如「安全检测/纯净模式」）未实测。
+10. **`apk_url` 解析规则**：只支持「startsWith http/https 原样」或「相对清单目录」两种；CDN 跳转由 `HttpURLConnection` 自动跟随；下载大小上限未设（按清单 `size_bytes` 校验），不校验 APK 签名证书（依赖系统安装器按同签名覆盖规则校验）。

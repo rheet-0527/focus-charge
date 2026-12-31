@@ -4,15 +4,20 @@
 
 ## 当前状态
 
-**P9 性能优化 + 全量回归 + 发版产物已完成**（2026-12-31），V1.0 功能开发收尾。帧驱动 tick + 状态订阅分层 + `BoardUi`/`BoardCallbacks`/`GameHeader` 稳定入参 + 形状缓存 + `graphicsLayer()` 独立绘制层后，MuMu 数字冲锋地狱 8×8（64 格）高特效 `wall_fps` 从 **25.1 → release 高 58.0 / 中 58.4 / 低 57.8 fps**（debug 最终 56.0 fps；门槛 ≥50），janky 97.58% → 5.6%–6.9%；release 开启 R8 压缩混淆 + 资源收缩并由本地 keystore 在 Gradle 内签 v2 签名，APK 16,067,501 → **1,268,353 bytes**，发布产物 `dist/focus-charge-1.0.0-release.apk`；`--flow release` 在 MuMu 实跑 7 行 PASS（冷启动/设置/主题/选包/热身通关/写档/重启保档/无 FATAL/无 `FC_` 日志/`--es fc_unlock_packs` 无效）；全量校验 41 JSON / 71 序列 / 0 错误 0 警告，`unittest` 21 项、JUnit 156 项全绿。
+**P10 应用内在线升级（GitHub Releases 通道）已完成并发布 v1.1.0 → v1.1.1**（2026-12-31）。代码与发布包已上传公开仓库 `https://github.com/rheet-0527/focus-charge`（main + tag `v1.1.0` / `v1.1.1`）：App 启动静默检查（6 小时节流）与设置页「检查更新」从 `releases/latest/download/version.json` 取清单，下载 APK 校验 `size_bytes` + `sha256` 后经 FileProvider 交给系统安装器覆盖升级（同签名、versionCode 递增、存档保留；首次需允许「安装未知应用」）。方案 1 自建通道，零新增依赖。实测：JVM 单测 **187 项全绿**（36 类，新增 update 包 31 项）、Python `unittest` **28 项全绿**、配置校验 41 JSON / 71 序列 / 0 错 0 警；debug `--flow update` **9 步全 PASS**（旧版 1.1.0 → 1.1.1，静默/手动/授权门/校验失败/HTTP 500/节流全链路）；release `--flow upgrade` 用真实 GitHub 完成 **1.1.0 → 1.1.1 跨版本升级**并保留存档；release `--flow release` 8 行 PASS（含「检查更新 → 已是最新」）；`--flow full` 18 行 PASS、`--flow single` 通过。发布产物 `dist/focus-charge-1.1.1-release.apk`（1,286,709 bytes，SHA-256 `12906e18…cfa6`）。
 
 | 文件 / 产物 | 说明 |
 | --- | --- |
 | `docs/UI_REDESIGN_PROMPT.md` | 优化后的 UI 重做提示词：暖色色板、有机轮廓生成契约、禁用项与不变量 |
-| `DESIGN.md` | 完整规划 + §11 P1 … §18 P8 / §19 P9（性能实测、发版与回归）实现补充与已知边界 |
+| `DESIGN.md` | 完整规划 + §11 P1 … §19 P9（性能实测、发版与回归）+ §20 P10（在线升级设计、实测、踩坑与边界）实现补充与已知边界 |
 | `docs/焦点冲锋_工程目录与配置表_v1.0.md` | 原始《工程目录与配置表 v1.0》归档 |
 | `CHANGELOG.md` | 版本变更记录 |
-| `dist/focus-charge-1.0.0-release.apk` | **P9 正式发布包**（1,268,353 bytes，R8 压缩 + v2 签名，已装 MuMu 实跑 `--flow release`） |
+| `dist/focus-charge-1.1.1-release.apk` | **P10 最新发布包**（1,286,709 bytes，SHA-256 `12906e18…cfa6`，v2 签名，GitHub Release v1.1.1 资产，已实跑 `--flow release` 与 `--flow upgrade` 目标） |
+| `dist/focus-charge-1.1.0-release.apk` | P10 首个带在线升级的发布包（1,286,713 bytes，SHA-256 `88ac9111…ca18`，GitHub Release v1.1.0 资产，`--flow upgrade` 旧版） |
+| `dist/version-1.1.1.json` / `dist/version-1.1.0.json` | 更新清单（`make_update_manifest.py` 生成；上传 GitHub 时资产名必须为 `version.json`） |
+| `tools/p10_update_*.png` | P10 debug 在线升级实测截图：发现新版本 / 未授权就绪 / 立即安装 / 升级后首页 / 手动检查 / SHA 失败 / HTTP 500 / 已是最新 |
+| `tools/p10_upgrade_*.png` / `tools/p10_release_update.png` | P10 release 实跑截图：升级可用 / 就绪 / 升级完成 / release 检查更新已是最新 |
+| `dist/focus-charge-1.0.0-release.apk` | P9 正式发布包（1,268,353 bytes，R8 压缩 + v2 签名，已装 MuMu 实跑 `--flow release`；无在线升级逻辑） |
 | `app/build/outputs/apk/release/app-release.apk` | 同上的 Gradle 构建原产物（`gradle assembleRelease`） |
 | `release/focus-charge-release.jks` | 本地自签 keystore（alias `focuscharge`，口令构建时用环境变量注入，不入库） |
 | `app/build/outputs/apk/debug/app-debug.apk` | P9 debug 验证包（16,067,501 bytes，E2E full/single 与 debug 性能对比用） |
@@ -37,7 +42,7 @@
 | --- | --- | --- | --- |
 | P1 | 一条命令跑全量检查（配置→单测→一致性→APK） | `bash tools/run_all_checks.sh` | 可用 |
 | P1 | 配置与内容校验（空题库/缺图/占位图报错，干扰卡池不足告警） | `python tools/validate_content.py` | 可用 |
-| P1 | 校验器 + 性能解析器回归测试（21 项） | `python -m unittest discover -s tools -p "test_*.py" -t tools` | 可用 |
+| P1 | 校验器 + 性能解析器 + 更新清单回归测试（28 项） | `python -m unittest discover -s tools -p "test_*.py" -t tools` | 可用 |
 | P1 | 扫描内容包生成注册表 | `python tools/sync_registry.py`（`--check` 只检查） | 可用 |
 | P1 | 同步版本号镜像 | `python tools/sync_version.py`（`--check` 只检查） | 可用 |
 | P1–P9 | 编译 debug APK / JVM 单测 | `gradle assembleDebug` / `gradle testDebugUnitTest` | 可用 |
@@ -45,6 +50,10 @@
 | P9 | 帧率采集（`dumpsys gfxinfo framestats`，可选 debug/release、关卡、低/中/高特效） | `python tools/perf_gfxinfo.py --apk release --level hell --quality high --duration 10 --interval 0.3` | 可用 |
 | P9 | 构建正式 release（R8 + 资源收缩 + v2 自签；口令用环境变量注入） | `FC_KEYSTORE_FILE=release/focus-charge-release.jks FC_KEY_ALIAS=focuscharge FC_KEYSTORE_PASSWORD=... FC_KEY_PASSWORD=... gradle assembleRelease --no-daemon` | 可用 |
 | P9 | release 包端到端（不可调试：全走 uiautomator 文案，无 `run-as`/`FC_` 日志） | `python tools/e2e_mumu.py --flow release` | 可用 |
+| P10 | 生成 / 校验更新清单 `version.json`（版本号取自 `build.gradle.kts`，`apk_url` 只写文件名） | `python tools/make_update_manifest.py --apk dist/focus-charge-1.1.1-release.apk --notes-file dist/release-notes-1.1.1.txt --out dist/version-1.1.1.json`（`--check` 只校验） | 可用 |
+| P10 | 发布新版本到 GitHub Releases | 构建 release → 复制 `dist/focus-charge-<ver>-release.apk` → 生成 `dist/version-<ver>.json` → 创建 Release 并上传 APK 与**改名 `version.json`** 的清单（见下方「在线升级与发版」） | 可用 |
+| P10 | debug 在线升级全链路 E2E（本机 HTTP 服务 + `adb reverse`，9 步） | `python tools/e2e_mumu.py --flow update`（需 `.e2e/update-target/app-debug-1.1.0.apk` 与 `app-debug-<当前版本>.apk`） | 可用 |
+| P10 | release 跨版本在线升级 E2E（真实 GitHub Release + 系统安装器） | `python tools/e2e_mumu.py --flow upgrade`（需 `dist/focus-charge-1.1.0-release.apk`，且 GitHub 最新 Release 为当前源码版本） | 可用 |
 | P7 | 重新生成成就图标 PNG / 对局音效 ogg（零第三方依赖，音效编码用系统 ffmpeg） | `python tools/gen_icons.py` / `python tools/gen_sounds.py` | 可用 |
 | P8 | 重新生成 `icon_lib` 27 个图标（4 组）与 `icon_lib/index.json`（零第三方依赖，约 2 分钟） | `python tools/gen_icon_lib.py` | 可用 |
 | P8 | 全流程端到端（清数据重启 → 首页/主题/设置/记录/选包/包详情/数字对局/成就/语文/旋屏/休息提醒/英语/图标序列/AI 通识/重启保档） | `python tools/e2e_mumu.py`（默认 `--flow full`） | 可用 |
@@ -73,6 +82,20 @@ gradle assembleRelease --no-daemon
 
 若 Gradle 报 `insufficient memory`，先结束残留的 `MuMuNxDevice` 进程，再以 `JAVA_TOOL_OPTIONS="-Xmx1536m -XX:+UseSerialGC"` 重跑。
 
+## 在线升级与发版
+
+- **更新通道**：GitHub 公开仓库 `https://github.com/rheet-0527/focus-charge`；App 内清单地址 = `app_config.update_manifest_url` = `https://github.com/rheet-0527/focus-charge/releases/latest/download/version.json`。
+- **`version.json` 字段**：`version_code / version_name / apk_url / sha256 / size_bytes / notes`（可选 `published_at`）；`apk_url` 只写文件名，App 解析到清单同目录（同一 Release 的 `latest/download/<文件名>`），保证清单与 APK 同源。
+- **发版步骤**：
+  1. 升 `app/build.gradle.kts` 的 `versionCode`（必须递增）与 `versionName`，`python tools/sync_version.py` 同步 `app_config.json`。
+  2. 构建 release（口令环境变量注入）→ 复制为 `dist/focus-charge-<ver>-release.apk`。
+  3. 写更新说明 `dist/release-notes-<ver>.txt` → `python tools/make_update_manifest.py --apk dist/focus-charge-<ver>-release.apk --notes-file dist/release-notes-<ver>.txt --out dist/version-<ver>.json`。
+  4. 打 tag `v<ver>` 并 push；创建 GitHub Release，上传 APK 与清单（资产名必须是 `version.json`）。
+  5. `curl -L https://github.com/rheet-0527/focus-charge/releases/latest/download/version.json` 自检 version_code / version_name。
+- **升级约束**：同包名、同 keystore 签名（证书 SHA-256 `f623bced…18079`）、`versionCode` 递增；首次需在系统页允许「安装未知应用」；1.0.0 无更新逻辑，只能手动安装 1.1.0+ 一次。
+- **版本链**：1.0.0（code 1，无更新）→ 1.1.0（code 2，Release v1.1.0，首个带在线升级）→ 1.1.1（code 3，Release v1.1.1，本次在线升级目标）。
+- debug E2E 用 `--es fc_update_url <url>` 覆盖清单地址（仅 debug 生效）；release 只用 `app_config.update_manifest_url`（schema 强制 `^https://`）。
+
 ## 目录速查
 
 ```
@@ -90,39 +113,47 @@ focus-charge/
 │  ├─ core/                       # GameEngine / GameModels / DifficultyMapper / BoardGenerator / ClickValidator / StarCalculator / UnlockEvaluator / SequenceRoundBuilder / NumberGenerator / AchievementEvaluator / RestReminder
 │  ├─ disturb/                    # DisturbModels / A11yGuard / DisturbScheduler
 │  ├─ theme/                      # ThemeCatalog（8 套主题解析 / 解锁 / 当前主题，纯 Kotlin）
-│  ├─ ui/                         # MainActivity / GameHostScreen / ActiveGameScreen / AppNavigation / GameViewModel / ProfilePresentation / Components / HomeScreen / PackSelectScreen / PackDetailScreen / RecordScreen / SettingsScreen / ThemesScreen / AchievementsScreen / UiPalette / OrganicGeometry / OrganicShapes / WarmBackdrop / DisturbLayer / BoardTextMetrics / SummaryFormatter
-├─ app/src/test/java/...           # 156 项 JVM 纯函数单测（32 个测试类，含 ContentAssetsTest 校验正式资产）
-├─ dist/focus-charge-1.0.0-release.apk  # P9 正式发布包（app-release.apk 副本）
-├─ release/focus-charge-release.jks     # P9 自签 keystore（口令环境变量注入）
-├─ tools/                          # 校验、注册表同步、gen_icons.py / gen_icon_lib.py / gen_sounds.py、perf_gfxinfo.py（P9 帧率）、test_perf.py、e2e_mumu.py（--flow full|single|release）
+│  ├─ update/                     # P10：UpdateController / UpdateManifest / UpdatePrefs / UpdateFetcher / UpdateDownloader / UpdateInstaller / AndroidUpdateInstaller / Sha256 / UpdateFormat
+│  ├─ ui/                         # MainActivity / GameHostScreen / ActiveGameScreen / AppNavigation / GameViewModel / ProfilePresentation / Components / HomeScreen / PackSelectScreen / PackDetailScreen / RecordScreen / SettingsScreen / ThemesScreen / AchievementsScreen / UpdateOverlay / UiPalette / OrganicGeometry / OrganicShapes / WarmBackdrop / DisturbLayer / BoardTextMetrics / SummaryFormatter
+├─ app/src/test/java/...           # 187 项 JVM 纯函数单测（36 个测试类，含 ContentAssetsTest 校验正式资产、update/ 31 项）
+├─ dist/focus-charge-1.1.1-release.apk  # P10 最新发布包（GitHub Release v1.1.1 资产）
+├─ dist/focus-charge-1.1.0-release.apk  # P10 首个带在线升级的发布包（GitHub Release v1.1.0 资产）
+├─ dist/focus-charge-1.0.0-release.apk  # P9 发布包（无在线升级逻辑）
+├─ dist/version-1.1.1.json / version-1.1.0.json  # 更新清单（上传时改名为 version.json）
+├─ release/focus-charge-release.jks     # 自签 keystore（口令环境变量注入，不入库）
+├─ tools/                          # 校验、注册表/版本同步、make_update_manifest.py、gen_icons.py / gen_icon_lib.py / gen_sounds.py、perf_gfxinfo.py、test_perf.py、test_update_manifest.py、e2e_mumu.py（--flow full|single|release|update|upgrade）
 ```
 
 运行时存档：`context.filesDir/save/profile.json`（应用私有，不进版本管理）；记录 key 统一为 `{pack_id}:{level_id | sequence_id}`。
 
-## 测试说明与 P9 实测结果
+## 测试说明与 P10 实测结果
 
-`bash tools/run_all_checks.sh` + `python tools/e2e_mumu.py`（默认全流程）+ `python tools/e2e_mumu.py --flow single ...` + `python tools/e2e_mumu.py --flow release` + `python tools/perf_gfxinfo.py --apk release --level hell --quality low|mid|high` 跑完，2026-12-31 实测：
+`bash tools/run_all_checks.sh` + `python tools/e2e_mumu.py --flow update` + `python tools/e2e_mumu.py --flow upgrade` + `python tools/e2e_mumu.py --flow release` + `python tools/e2e_mumu.py`（默认全流程）+ `python tools/e2e_mumu.py --flow single ...`（以及 P9 的 `python tools/perf_gfxinfo.py --apk release --level hell --quality low|mid|high`）跑完，2026-12-31 实测：
 
 | 检查 | 实测结果 |
 | --- | --- |
-| 配置与内容校验 | JSON 41 个、序列 71 条、错误 0、警告 0（8 个静态包全部填满、干扰卡池均够用） |
-| 校验器 + 性能解析回归（`unittest`） | **21 项全绿**（原 15 项 + `test_perf.py` 6：60fps 节奏、20fps、仅 summary、未完成帧忽略、单帧 fps=0、垃圾输入抛错） |
-| JVM 单元测试（JUnit 4） | **156 项全绿**（32 个测试类，0 失败 0 跳过） |
-| Gradle 构建（debug） | `BUILD SUCCESSFUL`，Kotlin 编译 0 警告，APK 16,067,501 bytes |
-| Release 构建 | `BUILD SUCCESSFUL`（1m52s），`app-release.apk` **1,268,353 bytes**；`aapt2 dump badging`：`versionCode=1 versionName=1.0.0`、minSdk 26 / targetSdk 34、label 焦点冲锋；assets config 10 / content_packs 17 / dexopt 2 / icon_lib 28 / particle 5 / sound 9 / theme 8 / ui 6（json/png/ogg 共 83）；`apksigner verify` → `Verifies`（v2 scheme true，DN `CN=FocusCharge, OU=Personal, O=MyHome, L=Local, ST=Local, C=CN`）；`sync_version --check` → 1.0.0；`dist/focus-charge-1.0.0-release.apk` SHA-256 `25ca4cf2…26db3f` |
+| 配置与内容校验 | JSON 41 个、序列 71 条、错误 0、警告 0（8 个静态包全部填满、干扰卡池均够用；`update_manifest_url` 走 schema `^https://` 校验） |
+| 校验器 + 性能解析 + 更新清单回归（`unittest`） | **28 项全绿**（`test_validator.py` 17 = 原 15 + `update_manifest_url` 2；`test_perf.py` 6；`test_update_manifest.py` 5：清单生成/校验/SHA-256/版本读取/CLI 校验失败） |
+| JVM 单元测试（JUnit 4） | **187 项全绿**（36 个测试类，0 失败 0 跳过；新增 `UpdateManifestParserTest` 5、`UpdatePrefsTest` 2、`UpdateControllerTest` 18、`HttpUpdateTest` 6） |
+| Gradle 构建（debug） | `BUILD SUCCESSFUL`，Kotlin 编译 0 警告，APK 15,919,218 bytes（v1.1.1 debug） |
+| P10 debug 在线升级（`--flow update`） | **9 步 / 10 行 PASS**（250.3s）：旧版 debug 1.1.0 清数据热身写档 → 本机清单发布 1.1.1 → 启动静默检查弹「发现新版本 v1.1.1」→ 未授权「安装未知应用」时下载校验后跳系统授权页，返回变「立即安装」→ 系统安装器升级到 1.1.1，首页「v1.1.1 · 内容包 9 个」，`records/checkin/recent_runs/achievements/unlocked_packs/unlocked_themes` 与升级前完全一致 → 手动检查 v1.9.9 下载/授权往返/稍后 → SHA-256 不一致「安装包校验失败（SHA-256 不一致）」并清理 → HTTP 500「服务器返回 HTTP 500」→ 恢复后重新检查成功 → 「已是最新版本 / 当前版本 v1.1.1，已是最新。」→ 稍后 + 6h 节流：再冷启动不弹但手动可发现；无 FATAL |
+| P10 release 跨版本升级（`--flow upgrade`） | **PASS**（181.0s，真实 GitHub 网络）：装 `dist/focus-charge-1.1.0-release.apk`（无 `DEBUGGABLE`）→ 旧版首启自带静默检查发现 v1.1.1（稍后）→ 热身留档 → 设置检查更新（`latest/download/version.json`）→ 下载 → 校验 → 就绪 → 立即安装 → 系统安装器升级 → 1.1.1 首页「最近训练 / 数字冲锋 · 热身」保留 → 再查已是最新；无 FATAL、全程无 `FC_` |
+| P10 release 实跑（`--flow release`） | **8 行 PASS**（218.7s）：首页（含「v1.1.1 · 内容包 9 个」）→ 设置音效开关往返 + 主题页 8 套/3 已解锁 → 记录空态 → 选包 9 包/4 已解锁/`fc_unlock_packs` 无效 → 数字热身 12 格通关 → 设置「检查更新」真实 GitHub → 「已是最新版本 / 当前版本 v1.1.1，已是最新。」→ 知道了 → 重启保档、无 FATAL、无 `FC_`；截图 `tools/p10_release_update.png` |
+| P10 Release 构建（1.1.1） | `BUILD SUCCESSFUL`（2m14s），`app-release.apk` **1,286,709 bytes**；`aapt2 dump badging`：`versionCode='3' versionName='1.1.1'`、minSdk 26 / targetSdk 34；`apksigner verify --print-certs` → Signer DN `CN=FocusCharge, OU=Personal, O=MyHome, L=Local, ST=Local, C=CN`、证书 SHA-256 `f623bcedd2024fd2591459033ad39465d45dadd7c2165ecf105a33b514f18079`（与 1.0.0/1.1.0 同证书）；`dist/focus-charge-1.1.1-release.apk` SHA-256 `12906e18954e84b2e34c3de08a2984eff5262fe336fc16d890c88e62d17acfa6` |
+| P9 Release 构建（1.0.0 基线） | `BUILD SUCCESSFUL`（1m52s），`app-release.apk` **1,268,353 bytes**；`aapt2 dump badging`：`versionCode=1 versionName=1.0.0`、minSdk 26 / targetSdk 34、label 焦点冲锋；assets config 10 / content_packs 17 / dexopt 2 / icon_lib 28 / particle 5 / sound 9 / theme 8 / ui 6（json/png/ogg 共 83）；`apksigner verify` → `Verifies`（v2 scheme true）；`dist/focus-charge-1.0.0-release.apk` SHA-256 `25ca4cf2…26db3f`（无在线升级逻辑） |
 | 性能（`dumpsys gfxinfo framestats`，MuMu，地狱 8×8 64 格，10s 窗口） | 优化前 debug 高特效 **25.1 fps**（janky 242 帧 / 97.58%，p50 42.5ms，p99 337.9ms，slow_draw 242）→ debug 最终高特效 **56.0 fps**（janky 9.57%，p50 42.3 / p90 55.2 / p99 69.1ms）→ **release 高 58.0 fps**（janky 5.79%，p50 24.8 / p90 46.3 / p99 57.4 / max 61.4ms，gfx p50 19 / p90 30 / p99 40ms，missed_vsync 2 / slow_ui 9 / slow_draw 33）、**中 58.4 fps**（janky 5.58%）、**低 57.8 fps**（janky 6.88%）——三档均 ≥50 fps 门槛 |
-| 全流程端到端（`--flow full`，debug） | 通过，**17 项断言 PASS**（18 行 `[PASS]`，历时 10m47s）：首页 → 设置页三开关/低中高档位/方向自动 → 主题页 8 套/已解锁 3 套/深色切换落盘/切回暖陶 → 记录页空态 → 选包页 9 包全部列出、锁定包 15/30/45/60★、无「题库准备中」、已解锁 4/9 → 数字热身 12 格暂停/继续 3★/0 失误/新成就：初次专注/再来一局未误写 → 记录页与首页刷新 → 成就页 1/6 → 语文《静夜思》4 目标+8 干扰卡 → 横屏 `cell=73dp` 续点通关 → 转回竖屏 `cell=102dp` → 休息提醒（`--ei fc_rest_sec 5` 弹出/`FC_REST` 一次/知道了关闭/退出清零）→ 英语 10 题 My Morning → 图标序列植物生长顺序 5 图标卡 + 星数达标解锁包落盘 → `--es fc_unlock_packs pack_ai` 后 AI 通识 20 题 RAG 全流程 → force-stop 重启存档完全一致、无 FATAL |
-| 单局回归端到端（`--flow single --verify-disturb-off --verify-replay`，debug） | 通过（124.1s）：首页→选包→数字冲锋热身，关干扰后零粒子（无 `FC_DISTURB`），恢复后 12 格按序点完 3★/0 失误、写档+打卡+最近局、`再来一局` 重新生成 12 格且不误写、重启保档一致 |
+| 全流程端到端（`--flow full`，debug） | 通过，**18 行 PASS**（17 项断言 + 汇总，历时 10m57s）：首页 → 设置页三开关/低中高档位/方向自动 → 主题页 8 套/已解锁 3 套/深色切换落盘/切回暖陶 → 记录页空态 → 选包页 9 包全部列出、锁定包 15/30/45/60★、无「题库准备中」、已解锁 4/9 → 数字热身 12 格暂停/继续 3★/0 失误/新成就：初次专注/再来一局未误写 → 记录页与首页刷新 → 成就页 1/6 → 语文《静夜思》4 目标+8 干扰卡 → 横屏 `cell=73dp` 续点通关 → 转回竖屏 `cell=102dp` → 休息提醒（`--ei fc_rest_sec 5` 弹出/`FC_REST` 一次/知道了关闭/退出清零）→ 英语 10 题 My Morning → 图标序列植物生长顺序 5 图标卡 + 星数达标解锁包落盘 → `--es fc_unlock_packs pack_ai` 后 AI 通识 20 题 RAG 全流程 → force-stop 重启存档完全一致、无 FATAL |
+| 单局回归端到端（`--flow single --verify-disturb-off --verify-replay`，debug） | 通过（123.9s）：首页→选包→数字冲锋热身，关干扰后零粒子（无 `FC_DISTURB`），恢复后 12 格按序点完 3★/0 失误、写档+打卡+最近局、`再来一局` 重新生成 12 格且不误写、重启保档一致 |
 
-**P9 回归结论**：改动性能相关代码（tick 帧驱动 60Hz、宿主/对局/背景/粒子分层订阅、`BoardUi`/`BoardCallbacks`/`GameHeader` 重构）后，debug 包全流程 17 项与单局回归全部通过，未引入功能回归；release 包 `--flow release` 7 行 PASS，行为与 debug 一致且 `FC_*` 调试日志与 debug 参数均不生效。
-| release 实跑端到端（`--flow release`） | MuMu 实跑 **7 行 PASS 全通过**（186.9s）：首页（含「v1.0.0 · 内容包 9 个」）→ 设置页音效开关往返 + 主题页 8 套/已解锁 3 套/使用中 → 记录页空态 → 选包页 9 包/已解锁 4/9/锁定包 30★ 不可进、`--es fc_unlock_packs pack_ai` 被忽略 → 数字热身 12 格按序点完（`完成！/再来一局/新成就：初次专注`）→ 首页最近训练/3 星/1 局/1 天/打卡行 → 重启后最近训练/统计/记录页保留、无 FATAL、全程无 `FC_` 调试日志；截图 `tools/p9_release_*.png` |
+**P10 回归结论**：加入在线升级（设置页新增「检查更新」卡、首页 IDLE 阶段更新浮层、新权限与 `update_state.json`）后，debug 全流程 18 行 PASS 与单局回归通过，未破坏原有玩法与存档；release 包行为与 debug 一致且 `FC_*` 日志与 debug 参数均不生效。release `--flow release` 8 行 PASS（较 P9 多「检查更新 → 已是最新版本 v1.1.1」），`--flow upgrade` 完成真实 GitHub 1.1.0 → 1.1.1 跨版本升级并保留存档。
 
-**P9 回归**：见上表全流程 17 项 PASS（10m47s）与单局回归通过（124.1s）。
+**P9 基线**：性能优化与 1.0.0 发版实测见 `DESIGN.md` §19（全流程 17 项断言 10m47s、单局 124.1s、release 7 行 PASS 186.9s、地狱 64 格高特效 release 58.0 fps）——P10 未改动对局/性能路径。
 
-- 配置校验：零第三方依赖 Python 脚本，覆盖 JSON、Schema、id 唯一、items 长度/字数、资源引用、对比度、版本一致性，并为每条文字题预算干扰卡池（不足只告警，运行时留空并记日志）；P7 追加 9 个音效 ogg 必须存在且 ≥500 bytes、成就条件字段白名单、成就图标必须为 ≥32×32 的真实 PNG（拒绝占位图）；P8 追加空静态题库报错、序列 `item.image` 必须存在且为 ≥32×32 PNG、`item_type`（`text`/`image`/`mixed`）校验、`icon_lib/index.json` 图标文件存在 / 名称不重复 / 非占位图。
-- 单元测试：`content` / `core` / `ui` / `theme` 的纯函数（`AppNavigator`、`ProfilePresentation`、`ThemeCatalog`、`AchievementEvaluator`、`RestReminder`、`GameEngine`、`UnlockEvaluator` 等）均不引用 `android.*`，JUnit 4 在 JVM 上秒级跑完；`ContentAssetsTest` 直接读取 `app/src/main/assets` 校验正式题库与 `icon_lib`（9 包零 issues、71 题全部铺满棋盘 0 shortfall、AI 题覆盖 15 方向且标注 `llm-radar 知识点`、图标序列 20 张干扰卡全带 imagePath）。
+- 配置校验：零第三方依赖 Python 脚本，覆盖 JSON、Schema、id 唯一、items 长度/字数、资源引用、对比度、版本一致性，并为每条文字题预算干扰卡池（不足只告警，运行时留空并记日志）；P7 追加 9 个音效 ogg 必须存在且 ≥500 bytes、成就条件字段白名单、成就图标必须为 ≥32×32 的真实 PNG（拒绝占位图）；P8 追加空静态题库报错、序列 `item.image` 必须存在且为 ≥32×32 PNG、`item_type`（`text`/`image`/`mixed`）校验、`icon_lib/index.json` 图标文件存在 / 名称不重复 / 非占位图；P10 追加 `app_config.update_manifest_url` 可选且必须 `^https://`。
+- 单元测试：`content` / `core` / `ui` / `theme` 的纯函数（`AppNavigator`、`ProfilePresentation`、`ThemeCatalog`、`AchievementEvaluator`、`RestReminder`、`GameEngine`、`UnlockEvaluator` 等）均不引用 `android.*`，JUnit 4 在 JVM 上秒级跑完；`ContentAssetsTest` 直接读取 `app/src/main/assets` 校验正式题库与 `icon_lib`（9 包零 issues、71 题全部铺满棋盘 0 shortfall、AI 题覆盖 15 方向且标注 `llm-radar 知识点`、图标序列 20 张干扰卡全带 imagePath）。P10 新增 `update/` 4 个测试类 31 项：清单解析与相对 URL、偏好读写与损坏回退、控制器 18 个状态迁移（静默节流/稍后跳过/缓存复用/进度节流/校验失败/授权门/取消/错误映射）、HTTP 200/302/404/500 与 `.part` 清理（`ServerSocket` 自写 `MiniHttpServer`，因 Android 单测 classpath 无 `com.sun.net.httpserver`）。
 - 端到端：MuMu 模拟器 + adb 自动装包；debug 构建输出 `FC_ROUND` / `FC_LAYOUT` / `FC_BOARD` / `FC_DISTURB` / `FC_START` / `FC_RESTART` / `FC_IDLE` / `FC_THEME` / `FC_THEME_UNLOCK` / `FC_ACH` / `FC_REST` / `FC_PACK_UNLOCK`，`input tap` 确定性点击，`uiautomator dump` 定位页面文案，`settings put user_rotation` 触发真实旋屏，最后 `force-stop` 重启比对 `profile.json`，全程截图与 logcat/存档断言，不需要手工点。
 - release 端到端（`--flow release`）：release 不可调试（无 `run-as`、无 `FC_*` 日志），全程以 uiautomator 文案/节点坐标断言；`install_apk()` 对 debug/release 签名冲突自动 `uninstall` 重装并校验 `dumpsys package` 无 `DEBUGGABLE`（防 MuMu adb 假 `Success` 导致误测 debug 包）；数字关卡的点击坐标来自 uiautomator 数字文本中心，等 4s 预览结束后再取。
+- 在线升级端到端（`--flow update` / `--flow upgrade`）：`--flow update` 用本机 `ThreadingHTTPServer`（`/version.json` 可切版本/错误码/sha、`/focus-charge-test.apk` 返回调试新包）+ `adb reverse tcp:<port>`，旧版 debug 1.1.0 → 当前源码 1.1.1 走完 9 步（静默发现/授权门/系统安装器/存档比对/手动检查/校验失败/HTTP 500/已是最新/稍后+节流）；`--flow upgrade` 用 `dist/focus-charge-1.1.0-release.apk` → 真实 GitHub 最新 Release；系统安装器由 `complete_system_install()` 轮询 `dumpsys package` 版本号并在需要时点「安装/更新」，每次调起前先 `clean_installer_task()` 清 `com.android.packageinstaller` 残留任务（MuMu 定制安装器旧 `InstallSuccess` 任务会吞掉新安装 intent）。
 - 性能测量（`perf_gfxinfo.py`）：安装清数据 → 设置页点低/中/高 → 进关卡等预览 → `dumpsys gfxinfo <pkg> reset` → 按序点击最多 `count-2` 张保持 PLAYING → 10s 后 `dumpsys gfxinfo <pkg> framestats`，解析 `---PROFILEDATA---` CSV 得出帧率/分位；`test_perf.py` 用合成帧数据锁定解析口径。
 
 ## 已知边界
@@ -146,5 +177,11 @@ focus-charge/
 17. 未做 Baseline Profile / Macrobenchmark / R8 full mode / ABI 拆分（release 仍含 arm64-v8a + x86_64，1.27MB）；冷启动未优化；janky 5.6%–6.9% 仍主要来自结算/弹层/转场。
 18. 签名为本地自签 keystore（有效 10000 天，口令仅构建时环境变量注入，不入库/文档）；丢失 keystore 无法覆盖升级已装版本；未接 Play App Signing，未产出 AAB / 上架。未提供签名环境变量时 release 回退 debug 签名（仅供本地验证，不可分发）。
 19. release 实跑（`--flow release`）只覆盖首页、设置开关往返、主题页、记录空态、选包与 debug 参数无效、数字热身 12 格通关+成就提示、首页统计、重启保档、无 FATAL、无 `FC_` 日志；文字题/图标题/旋屏/休息提醒在 release 未逐一实跑（由 debug `--flow full` 覆盖）。
+20. 在线升级**不能静默安装**：最终由系统安装器确认（首次需在系统页允许「安装未知应用」）；MuMu Android 15 镜像自动完成安装无需点按钮，真机确认交互未实测；升级时应用被系统重启，未落盘的对局内进度不保留（已保存存档不受影响）。
+21. 在线升级依赖 GitHub（`github.com` / `release-assets.githubusercontent.com`）可达；无断点续传、无后台下载、无自动重试退避，失败需用户重试；下载中进程被杀会遗留 `.part` 临时文件；公开仓库任何人可下载源码与 APK，`version.json` 本身无数字签名（依赖 HTTPS 与 APK 的 SHA-256 校验）。
+22. 更新包必须同包名、同 keystore 签名（证书 SHA-256 `f623bced…18079`）且 `versionCode` 递增；keystore 丢失则已装用户无法在线升级（只能卸载重装、丢存档）；1.0.0 无更新逻辑，只能手动安装 1.1.0 及以后版本一次。
+23. 静默检查 6 小时节流存 `filesDir/update_state.json`：清数据/重装后重置；设备时钟早于 1970-01-01 06:00 或异常回拨时静默检查可能被当成节流跳过（手动检查不受影响）。
+24. 在线升级 E2E 只在 MuMu（Android 15 / API 35，x86_64）实测：`--flow update` 依赖本机 HTTP 服务 + `adb reverse` + debug `--es fc_update_url`；`--flow upgrade` 依赖模拟器能访问 GitHub 与 `appops` 授权；真机 arm64 与国产 ROM 安装器拦截（安全检测/纯净模式）未验证。
+25. 未做增量更新、渠道灰度、强制更新、版本回滚或 A/B；每次升级整包下载（约 1.2MB）。
 
-完整边界与风险见 `DESIGN.md` §8、§9、§17、§18、§19。
+完整边界与风险见 `DESIGN.md` §8、§9、§17、§18、§19、§20。

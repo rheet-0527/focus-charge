@@ -4,6 +4,37 @@
 
 ## [未发布]
 
+### 新增（P10 应用内在线升级 + GitHub Releases 发版，2026-12-31，v1.1.0 / v1.1.1）
+- **应用内在线升级（方案 1：自建更新通道）**：代码与更新包托管在 GitHub 公开仓库 `rheet-0527/focus-charge`，每个 Release 同时挂 `version.json` 清单与 `focus-charge-<ver>-release.apk`；App 固定从 `https://github.com/rheet-0527/focus-charge/releases/latest/download/version.json` 检查更新（`app_config.update_manifest_url`）。
+  - `update/UpdateManifest.kt`：清单解析（`version_code / version_name / apk_url / sha256 / size_bytes / notes`，中文错误提示）与相对 `apk_url` 解析（解析到清单同目录，保证清单与 APK 同一次发布）。
+  - `update/UpdatePrefs.kt`：`filesDir/update_state.json` 记 `last_check_ms` 与 `skipped_version_code`；`update/UpdateFetcher.kt` / `UpdateDownloader.kt`：`HttpURLConnection`（自动跟随 GitHub 302），非 2xx 抛 `UpdateHttpException(code)`；下载写 `.part` 临时文件后 rename，16KB 流式缓冲；`update/Sha256.kt` / `UpdateFormat.kt`：SHA-256、字节/百分比格式化。
+  - `update/UpdateController.kt`：`StateFlow<UpdateState>` 七态（`Idle / Checking / UpToDate / Available / Downloading / Ready / Failed`）；启动静默检查 6 小时节流、静默「已是最新/失败」不打扰、点「稍后」静默不再提示同版本、手动检查始终请求；下载前缓存复用（同 `versionCode` 且 size+sha256 匹配直接 `Ready`）、进度节流 50 步、`downloadGeneration` 防取消后旧任务改状态、失败清理与中文原因；`install()` 复核 SHA-256、未授权先跳 `ACTION_MANAGE_UNKNOWN_APP_SOURCES` 并保持 `Ready(needsPermission=true)`，`onAppResume()` 刷新。debug 日志 `FC_UPDATE check start / available / up_to_date / check skipped / check failed / download start / download failed / ready / install need_permission / install permission granted / install launched / download cancelled / dismissed`。
+  - Android 接入：`AndroidManifest.xml` 增 `INTERNET`、`REQUEST_INSTALL_PACKAGES` 与 `androidx.core.content.FileProvider`（`res/xml/file_paths.xml` 只暴露 `cache-path update/`）；`update/AndroidUpdateInstaller.kt` 用 FileProvider URI + `ACTION_VIEW` + `FLAG_GRANT_READ_URI_PERMISSION|FLAG_ACTIVITY_NEW_TASK`；`src/debug/AndroidManifest.xml` 仅 debug 允许明文 HTTP（E2E 本机服务用），release 只走 HTTPS。
+  - UI：`ui/UpdateOverlay.kt` 七态浮层（仅首页 `IDLE` 阶段挂载）；`SettingsScreen`「关于」卡下新增「检查更新」卡（状态副标题 `updateSummary`）；`GameViewModel` 暴露 `updateState` 与 `checkUpdateManual / startUpdateDownload / installUpdate / cancelUpdateDownload / dismissUpdate / retryUpdate / onAppResumed`；`MainActivity.onResume()` 刷新授权；debug `--es fc_update_url <url>` 覆盖清单地址（`BuildConfig.DEBUG` 门禁）。
+- 配置：`app_config.json` 新增 `update_manifest_url`，schema 约束可选且必须 `^https://`；`versionCode 2 / versionName 1.1.0`（P10 首个带在线升级的版本）→ `versionCode 3 / versionName 1.1.1`（在线升级目标版本）。
+- 工具链：`tools/make_update_manifest.py`（零依赖生成/校验 `version.json`，版本号取自 `build.gradle.kts`，`apk_url` 只写文件名，`--check` 忽略 notes 比对五项）；`tools/test_update_manifest.py` 5 项；`test_validator.py` +2 项（`update_manifest_url` 必填为 https / 可选）。
+- E2E（`tools/e2e_mumu.py`）：`--flow update`（debug，本机 `ThreadingHTTPServer` + `adb reverse`，旧版 debug 1.1.0 → 当前源码 9 步）；`--flow upgrade`（release，`dist/focus-charge-1.1.0-release.apk` → GitHub 最新 Release，真实网络）；`--flow release` 增第 8 步「检查更新 → 已是最新」；新增 `complete_system_install`、`clean_installer_task`（清 `com.android.packageinstaller` 残留任务）、`set_install_permission`（appops）、`package_version`、`UpdateServer`。
+- GitHub 发布：仓库 `https://github.com/rheet-0527/focus-charge`（main + tag `v1.1.0` / `v1.1.1`）；Release v1.1.0（id 504801467）资产 `focus-charge-1.1.0-release.apk` 1,286,713 bytes + `version.json` 774 bytes；Release v1.1.1（id 504826462）资产 `focus-charge-1.1.1-release.apk` 1,286,709 bytes（SHA-256 `12906e18954e84b2e34c3de08a2984eff5262fe336fc16d890c88e62d17acfa6`）+ `version.json` 549 bytes（version_code 3）。
+
+### 修复（P10）
+- `--flow update` 系统安装器显示「已安装应用。」但版本号不变：MuMu 定制安装器上次留下的 `InstallSuccess` 任务还在后台时，新的 `ACTION_VIEW` 安装 intent 被投递到旧任务立即返回（`START_DELIVERED_TO_TOP`），不创建安装会话 → 新增 `clean_installer_task()` 在调起安装器前与安装成功后 `am force-stop com.android.packageinstaller`。
+- `appops set … REQUEST_INSTALL_PACKAGES default` 会被系统杀进程 → E2E 改权限前先 `am force-stop` 再改，改完冷启动。
+- `--flow upgrade` 旧版 1.1.0 release 首启清数据后会立即触发自带静默检查并弹「发现新版本 v1.1.1」→ 流程改为先等浮层、点「稍后」再进首页与热身。
+- 「已是最新」断言精确匹配失败：浮层正文为单节点「当前版本 vX，已是最新。」→ 三处 `expect_text` 改完整正文。
+
+### 测试（P10）
+- `bash tools/run_all_checks.sh` → `ALL CHECKS PASSED`（55.0s）：配置校验 JSON 41 / 序列 71 / 0 错误 0 警告；`unittest` **28 项全绿**（`test_validator.py` 17 + `test_perf.py` 6 + `test_update_manifest.py` 5）；`sync_version --check` → 1.1.1；注册表 9 包；Gradle `BUILD SUCCESSFUL`。
+- JVM 单测 **187 项全绿**（36 个测试类，0 失败 0 跳过；新增 `UpdateManifestParserTest` 5、`UpdatePrefsTest` 2、`UpdateControllerTest` 18、`HttpUpdateTest` 6）。
+- debug 在线升级 `--flow update`：**9 步 / 10 行 PASS**（250.3s）：旧版 1.1.0 写档 → 启动静默检查发现 v1.1.1 → 未授权下载校验跳授权页返回变「立即安装」→ 系统安装器升级到 1.1.1 且六类存档完全一致 → 手动检查 v1.9.9 下载/授权往返/稍后 → SHA-256 不一致拒绝并清理 → HTTP 500 中文错误 → 恢复后重新检查 → 已是最新 → 稍后 + 6 小时节流再启不弹但手动可发现。
+- release 跨版本升级 `--flow upgrade`：**PASS**（181.0s）：旧版 release 1.1.0（首启静默发现 v1.1.1 → 稍后）→ 热身留档 → 设置检查更新（真实 GitHub）→ 下载 → 校验 → 就绪 → 系统安装器升级 → 1.1.1 首页且「最近训练 / 数字冲锋 · 热身」保留 → 再查已是最新；无 FATAL、无 `FC_`。
+- release 实跑 `--flow release`：**8 行 PASS**（218.7s，含真实 GitHub「检查更新 → 已是最新版本 v1.1.1」）。
+- 回归：`--flow full`（debug）**18 行 PASS**（10m57s）；`--flow single --verify-disturb-off --verify-replay` 通过（123.9s）。
+
+### 产物（P10）
+- `dist/focus-charge-1.1.1-release.apk`（1,286,709 bytes，SHA-256 `12906e18…cfa6`，v2 签名，证书 SHA-256 `f623bced…18079` 与 1.0.0 相同）；`dist/focus-charge-1.1.0-release.apk`（1,286,713 bytes，SHA-256 `88ac9111…ca18`）；`dist/version-1.1.0.json`、`dist/version-1.1.1.json`；debug 旧/新包 `.e2e/update-target/app-debug-1.1.0.apk`（15,919,222 bytes，未入库）与 `app-debug-1.1.1.apk`（15,919,218 bytes，未入库）。
+- 截图 `tools/p10_update_*.png`（available / ready_permission / ready / upgraded / manual / sha_failed / http500 / uptodate）、`tools/p10_smoke.png`、`tools/p10_release_update.png`、`tools/p10_upgrade_available.png` / `p10_upgrade_ready.png` / `p10_upgrade_done.png`。
+- `.gitignore`（Gradle/build/keystore/dist/apk/.e2e 等不入库）；`DESIGN.md` 追加 §20。
+
 ### 新增（P9 性能优化 + 全量回归 + 发版产物，2026-12-31）
 - 性能优化（MuMu 数字冲锋地狱 8×8 64 格高特效 `wall_fps` 25.1 → release 58.0 / debug 56.0）：
   - `GameHostScreen`：tick 从 `delay(50)`（20Hz）改为 `withFrameNanos` 帧驱动（约 60Hz）；宿主只订阅 `snapshot.map { it.phase }` 与 `snapshot.map { it.levelId }`（`distinctUntilChanged` + `collectAsState(initial = …)`）；拆出 `GameBackdrop`（只取 `disturbFrame.shake`）与 `DisturbOverlay`（独立订阅 `disturbFrame`）。
