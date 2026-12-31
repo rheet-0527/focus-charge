@@ -883,3 +883,77 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 8. **公开仓库**：仓库、源码、Release APK 与清单对所有人公开；不含 keystore 与口令（`release/` 在 `.gitignore`）。
 9. **E2E 只在 MuMu（Android 15 / API 35，x86_64）实测**：`--flow update` 依赖本机 HTTP 服务 + `adb reverse` + debug `--es fc_update_url`；`--flow upgrade` 依赖模拟器可访问 GitHub 与 `appops` 授权；真机 arm64 的安装确认交互与国产 ROM 安装器拦截（如「安全检测/纯净模式」）未实测。
 10. **`apk_url` 解析规则**：只支持「startsWith http/https 原样」或「相对清单目录」两种；CDN 跳转由 `HttpURLConnection` 自动跟随；下载大小上限未设（按清单 `size_bytes` 校验），不校验 APK 签名证书（依赖系统安装器按同签名覆盖规则校验）。
+
+## 21. P11 实现补充：AI 通识扩充「存储与内存生态」（v1.1.2，2026-12-31）
+
+### 21.1 需求与方案
+
+- **需求**：把 AI 通识课讲义《存储与内存生态》（工作区 `ai-general-course/存储与内存生态/`，含 557 行讲义与一页纸速查卡）同步进 App。
+- **约束**：App 没有长文阅读页，知识只以「顺序点击题 + hint」呈现；题库在 APK 的 `assets/content_packs/` 内，没有服务端热更新 → 唯一可行通道是**题目化 → 升 versionCode → 重新发版**，由 P10 的 GitHub Releases 在线升级发给老用户。
+- **方案**：向已有 `pack_ai` 追加 10 道 `ai_storage_*` 题（5–6 项），保留原 20 题与其 15 方向覆盖；不新建内容包（9 包、AI 包 30★ 解锁、首页「内容包 9 个」与小包断言均不变）；`pack_version 1.0.0 → 1.1.0`；版本升到 `1.1.2 (versionCode 4)`。
+
+### 21.2 落地清单
+
+| 文件 | 变更 |
+| --- | --- |
+| `app/src/main/assets/content_packs/pack_ai/sequences.json` | 追加 10 道 `ai_storage_*`（`tags=["AI 通识","存储与内存"]`、`source="AI 通识课·存储与内存生态：…"`、`skin_tag=tech`、`support_disturb=true`），`updated_at=2026-12-31`；20 → 30 题 |
+| `app/src/main/assets/content_packs/pack_ai/manifest.json` | `pack_version 1.0.0 → 1.1.0`；`description` 改为「AI 通识 30 题：大模型、RAG、Agent 与存储内存生态」 |
+| `app/src/test/.../ContentAssetsTest.kt` | 合计 71 → 81、`pack_ai` 20 → 30；来源断言分段：`llm-radar 知识点` 20 题 + `AI 通识课·存储与内存生态` 10 题（且带「存储与内存」标签） |
+| `tools/test_validator.py` | `test_positive` 的 `sequence_count` 71 → 81 |
+| `tools/e2e_mumu.py` | `--flow full` 断言「共 30 道题」+ 新题「存储并购时间线」可见；`--flow upgrade` 等「安装包已就绪」超时 60s → 300s |
+| `app/build.gradle.kts` / `app_config.json` | `versionCode 4` / `versionName 1.1.2`；`sync_version.py` 同步 `app_version` |
+| `dist/focus-charge-1.1.2-release.apk` / `dist/version-1.1.2.json` / `dist/release-notes-1.1.2.txt` | 发布产物与更新清单（上传 GitHub 时清单改名 `version.json`） |
+
+**新增 10 题（全部 4–6 项、单项 ≤12 汉字）**
+
+| id | 标题 | 项数 | 对应讲义知识点 |
+| --- | --- | --- | --- |
+| `ai_storage_hierarchy_001` | 存储层次由快到慢 | 6 | 寄存器缓存 → HBM 显存 → 系统内存 → 固态硬盘 → 机械硬盘 → 磁带归档 |
+| `ai_storage_chain_001` | 存储产业链五层 | 5 | 原厂造晶圆 → 主控与固件 → 封测与模组 → 品牌与渠道 → 终端应用 |
+| `ai_storage_hbm_001` | HBM 制造封装流程 | 5 | DRAM 裸片 → TSV 打孔 → 多层堆叠 → 先进封装 → 与 GPU 合封 |
+| `ai_storage_ram_001` | DDR5 内存条组成 | 6 | DRAM 颗粒 → SPD → RCD → PMIC → PCB 贴片组装 → 老化与测试 |
+| `ai_storage_ssd_001` | 一块 SSD 的组成 | 5 | NAND 颗粒 → 主控 → 固件 FTL → DRAM 缓存 → PCIe 接口 |
+| `ai_storage_ssd_write_001` | SSD 写入与回收流程 | 6 | 主控接收写入 → 地址映射 → 写空闲页 → ECC 校验 → 垃圾回收搬移 → 整块擦除 |
+| `ai_storage_data_flow_001` | AI 训练数据搬运链路 | 6 | 语料归档 HDD → 对象存储冷层 → SSD 缓存预热 → 系统内存解压 → HBM 显存加载 → GPU 计算消费 |
+| `ai_storage_ssd_pick_001` | 企业级 SSD 选型步骤 | 5 | 确认 NVMe 接口 → 核对 DWPD → 检查掉电保护 → 看稳定延迟 → 匹配 TLC 或 QLC |
+| `ai_storage_history_001` | 存储并购时间线 | 5 | 尔必达并入美光 → 东芝存储变铠侠 → 英特尔出售 NAND → Solidigm 成立 → 闪迪从西数分拆 |
+| `ai_storage_brand_001` | 从品牌追溯到原厂 | 5 | 看颗粒丝印 → 查主控型号 → 查固件方案 → 核对批次评测 → 判断原厂归属 |
+
+### 21.3 关键决策
+
+- **追加到 `pack_ai` 而非新建包**：新建包会牵动 `content_registry.json`、选包页「9 包」、首页「内容包 9 个」、解锁规则与 E2E 多处断言；追加到已有包只需改题量断言，且与原 20 题同属「AI 通识」，在包详情里自然排在后面。
+- **来源与标签**：新题不蹭 `llm-radar 知识点`（原测试要求每条 `source` 以该前缀开头）；改为 `source` 前缀 `AI 通识课·存储与内存生态`、`tags` 增加「存储与内存」，并把测试改成两段断言（旧 20 题保持 llm-radar 前缀，新 10 题检查新前缀与标签）。原 15 方向覆盖测试不受影响。
+- **题目形态由校验器约束决定**：单项 ≤12 汉字 / ≤30 字符、AI 包 4–6 项，所以讲义被拆成「流程/排序」型短句题，年份与解释性数字（2012、2019、2025-02、1024/2048 位、1.2TB/s）全部放进 `hint`。
+- **版本号**：内容扩充按 patch 升 `1.1.2`（`versionCode 4`），同签名同包名，1.1.0 / 1.1.1 均可直接在线升级。
+- **验证分工**：release 包不能解锁 AI 包（`fc_unlock_packs` 仅 debug 生效），所以「30 题可见 + 能进新题」由 debug `--flow full` 验证；release 侧用 `--flow release`（首页版本、检查更新已是最新）与 `--flow upgrade`（真实 GitHub 1.1.0 → 1.1.2、留档）验证发布链路。
+
+### 21.4 实测（2026-12-31，MuMu Android 15 / API 35）
+
+| 项目 | 结果 |
+| --- | --- |
+| `bash tools/run_all_checks.sh` | `ALL CHECKS PASSED`（112.8s）：JSON 41 / 序列 **81** / 0 错 0 警；unittest **28**；`sync_version --check` → 1.1.2；注册表 9 包一致；Gradle `BUILD SUCCESSFUL` |
+| JVM 单测 | **187 项 / 36 类**，0 失败 0 跳过 |
+| debug APK | `app-debug.apk` 15,921,110 bytes；包内 `pack_ai` 30 题、`pack_version 1.1.0`、10 道 `ai_storage_*` |
+| release 构建 | `BUILD SUCCESSFUL`（2m25s），1,288,433 bytes；`versionCode=4 versionName=1.1.2`；`apksigner verify` → `Verifies`（v2 true），证书 SHA-256 `f623bced…f18079`；APK SHA-256 `553b94bc0240ec5ec02b238daa329d34659d063bed64c11b2e71c8478f35ee0b` |
+| `--flow upgrade`（release，真实 GitHub） | **PASS**（232.1s）：1.1.0 → 1.1.2，下载约 3–4 分钟（模拟器到 GitHub CDN 仅几 KB/s），系统安装器升级，首页 v1.1.2 保留「最近训练 / 数字冲锋 · 热身」，再查「当前版本 v1.1.2，已是最新。」；无 FATAL、无 `FC_` |
+| `--flow release`（1.1.2 release） | **8 行 PASS**（211.7s）：「v1.1.2 · 内容包 9 个」、设置/主题/记录/选包、数字热身 12 格、真实 GitHub 已是最新 v1.1.2、重启保档、无 FATAL / 无 `FC_` |
+| `--flow full`（debug） | **18 行 PASS**（11m16s）：原全流程零回归；AI 通识「共 30 道题」、包详情可见「存储并购时间线」、RAG 全流程 5 目标通关写档；重启保档一致、无 FATAL |
+| GitHub Release v1.1.2 | id 505040203；资产 `focus-charge-1.1.2-release.apk` 1,288,433 bytes + `version.json` 735 bytes；`releases/latest/download/version.json` 302 → 200 返回 version_code 4 / 1.1.2 |
+
+### 21.5 踩坑
+
+| 现象 | 根因 | 修复 |
+| --- | --- | --- |
+| `test_positive` 失败：`sequence_count` 期望 71 | 题量硬编码散落三处：`test_validator.py`、`ContentAssetsTest`、`e2e_mumu.py`（「共 20 道题」） | 三处同步改 81 / 30 / 30 道题，并把来源断言分段 |
+| E2E `ensure_emulator` 超时「MuMu adb 未就绪」 | 模拟器同时暴露 `127.0.0.1:16384` 与 `emulator-5554`，脚本 `adb get-state` 不带 `-s` 报 `error: more than one device/emulator` | 运行时加 `ANDROID_SERIAL=127.0.0.1:16384`（环境变量对脚本内所有 adb 调用生效） |
+| 首次拉起模拟器时 sandbox 拦截 `sc.exe`（MuMu 服务控制），随后模拟器自行完成启动 | 启动期间等待 120s 超时，脚本报错退出 | 等 `mumu-cli info` 显示 `is_android_started=true` 后重跑（不再触发启动路径） |
+| `--flow upgrade` 等「安装包已就绪」60s 超时（界面停在「已下载 72% · 909 KB / 1.2 MB」） | 模拟器到 `release-assets.githubusercontent.com` 只有几 KB/s，1.2MB 需 3–4 分钟 | 该等待超时 60s → 300s；App 的 `readTimeoutMs=20s` 是单次读超时，慢而不断流不受影响 |
+
+### 21.6 已知边界（P11）
+
+1. **题库不能热更新**：题目随 APK 的 `assets` 打包，改题/加题必须升 `versionCode` 发新版；`pack_version` 只是包内容版本标记，不参与更新判断。
+2. **题目形态受限**：校验器约束单项 ≤12 汉字 / ≤30 字符、AI 包测试要求 4–6 项，讲义只能题目化成「步骤排序」，无法把整段解释搬进题干；完整知识仍在 `hint` 与外部讲义里。
+3. **讲义与 App 可能漂移**：讲义/速查卡在工作区 `ai-general-course/存储与内存生态/`，不在 App 仓库；后续改讲义需手动同步为 `ai_storage_*` 题目并再发版。
+4. **AI 包仍需 30★ 解锁**：新题不会降低门槛，普通用户要累计 30★；E2E 用 debug `--fc_unlock_packs pack_ai` 预置解锁，release 未实际打满 30★。
+5. **网络慢时下载耗时长**：GitHub 资产 CDN 在模拟器网络下波动大（1.2MB 用 3–4 分钟）；无断点续传，失败需用户点重试；E2E 就绪等待已放宽到 300s。
+6. **新题未逐题开局**：E2E 只验证了包详情「共 30 道题」与「存储并购时间线」可见，以及 RAG 全流程通关；10 道 `ai_storage_*` 的棋盘铺设与干扰卡唯一性由 `ContentAssetsTest` 的 81 题全量 `build` 检查覆盖（随机种子 42）。

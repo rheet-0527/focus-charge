@@ -4,6 +4,35 @@
 
 ## [未发布]
 
+### 新增（P11 AI 通识扩充「存储与内存生态」10 题 + v1.1.2 发版，2026-12-31）
+- 内容：`pack_ai` 由 20 题扩到 **30 题**，新增 `ai_storage_*` 10 题，`tags = ["AI 通识", "存储与内存"]`、`source = "AI 通识课·存储与内存生态：…"`：
+  - `ai_storage_hierarchy_001` 存储层次由快到慢（寄存器缓存 → HBM 显存 → 系统内存 → 固态硬盘 → 机械硬盘 → 磁带归档）
+  - `ai_storage_chain_001` 存储产业链五层（原厂造晶圆 → 主控与固件 → 封测与模组 → 品牌与渠道 → 终端应用）
+  - `ai_storage_hbm_001` HBM 制造封装流程（DRAM 裸片 → TSV 打孔 → 多层堆叠 → 先进封装 → 与 GPU 合封）
+  - `ai_storage_ram_001` DDR5 内存条组成（DRAM 颗粒 → SPD 参数芯片 → RCD 时钟驱动 → PMIC 电源管理 → PCB 贴片组装 → 老化与测试）
+  - `ai_storage_ssd_001` 一块 SSD 的组成（NAND 颗粒 → 主控芯片 → 固件 FTL → DRAM 缓存 → PCIe 接口）
+  - `ai_storage_ssd_write_001` SSD 写入与回收流程（主控接收写入 → 映射逻辑地址 → 写入空闲页 → 读回校验 ECC → 垃圾回收搬移 → 整块擦除）
+  - `ai_storage_data_flow_001` AI 训练数据搬运链路（语料归档 HDD → 对象存储冷层 → SSD 缓存预热 → 系统内存解压 → HBM 显存加载 → GPU 计算消费）
+  - `ai_storage_ssd_pick_001` 企业级 SSD 选型步骤（确认 NVMe 接口 → 核对 DWPD 寿命 → 检查掉电保护 → 看稳定延迟 → 匹配 TLC 或 QLC）
+  - `ai_storage_history_001` 存储并购时间线（尔必达并入美光 → 东芝存储变铠侠 → 英特尔出售 NAND → Solidigm 成立 → 闪迪从西数分拆）
+  - `ai_storage_brand_001` 从品牌追溯到原厂（看颗粒丝印 → 查主控型号 → 查固件方案 → 核对批次评测 → 判断原厂归属）
+  - `pack_ai/manifest.json`：`pack_version 1.0.0 → 1.1.0`、`description` 改为「AI 通识 30 题：大模型、RAG、Agent 与存储内存生态」；`sequences.json.updated_at = 2026-12-31`。全部 4–6 项、单项 ≤12 汉字 / ≤30 字符。
+  - 内容来源：`ai-general-course/存储与内存生态/` 讲义与一页纸速查卡（工作区课程文档，不随 App 仓库发布）。
+- 版本与发布：`versionCode 4 / versionName 1.1.2`，`app_config.app_version` 同步；GitHub Release **v1.1.2**（id 505040203）资产 `focus-charge-1.1.2-release.apk`（1,288,433 bytes，SHA-256 `553b94bc0240ec5ec02b238daa329d34659d063bed64c11b2e71c8478f35ee0b`）与 `version.json`（735 bytes，version_code 4）；`latest/download/version.json` 实测 302 → 200 返回 1.1.2。
+- 测试适配：`ContentAssetsTest` 合计 71→81 题、`pack_ai` 20→30 题，来源断言分段（`llm-radar 知识点` 20 题 + `AI 通识课·存储与内存生态` 10 题且带「存储与内存」标签）；`test_validator.py` `sequence_count` 71→81；`e2e_mumu.py` `--flow full` 改「共 30 道题」并断言新题「存储并购时间线」可见、`--flow upgrade` 就绪等待 60s→300s。
+
+### 测试（P11）
+- `bash tools/run_all_checks.sh` → `ALL CHECKS PASSED`（112.8s）：配置校验 JSON 41 / 序列 **81** / 0 错误 0 警告；`unittest` **28 项全绿**；`sync_version --check` → 1.1.2；注册表 9 包一致；Gradle `BUILD SUCCESSFUL`。
+- JVM 单测 **187 项全绿**（36 个测试类，0 失败 0 跳过）；debug APK **15,921,110 bytes**，包内 `pack_ai` 30 题 / `pack_version 1.1.0` / 10 道 `ai_storage_*`。
+- release 跨版本升级 `--flow upgrade`：**PASS**（232.1s，真实 GitHub 网络）——`dist/focus-charge-1.1.0-release.apk` → 下载 1.1.2（模拟器到 GitHub CDN 约 3–4 分钟）→ 系统安装器升级 → 首页 v1.1.2 且「最近训练 / 数字冲锋 · 热身」保留 → 再查「当前版本 v1.1.2，已是最新。」；无 FATAL、无 `FC_`。
+- release 实跑 `--flow release`：**8 行 PASS**（211.7s）：「v1.1.2 · 内容包 9 个」、设置/主题/记录/选包（9 包、4/9、`fc_unlock_packs` 无效）、数字热身 12 格、真实 GitHub「已是最新版本 v1.1.2」、重启保档、无 FATAL / 无 `FC_`。
+- debug 全流程 `--flow full`：**18 行 PASS**（17 项断言 + 汇总，11m16s）：原全流程零回归；`--es fc_unlock_packs pack_ai` 后 AI 通识「共 30 道题」、包详情可见「存储并购时间线」、RAG 全流程 5 目标通关写档；重启保档一致、无 FATAL。
+- release 构建（1.1.2）：`BUILD SUCCESSFUL`（2m25s），`app-release.apk` **1,288,433 bytes**；`aapt2 dump badging`：`versionCode='4' versionName='1.1.2'`、minSdk 26 / targetSdk 34；`apksigner verify` → `Verifies`（v2 scheme true），证书 SHA-256 `f623bcedd2024fd2591459033ad39465d45dadd7c2165ecf105a33b514f18079`（与 1.0.0/1.1.0/1.1.1 相同）。
+- 坑：模拟器同时暴露 `127.0.0.1:16384` 与 `emulator-5554` 时 `adb get-state` 报 `more than one device/emulator`，E2E 需带 `ANDROID_SERIAL=127.0.0.1:16384`；MuMu 冷启动超出脚本 120s 等待会直接报「MuMu adb 未就绪」，等模拟器真正起来后重跑即可。
+
+### 产物（P11）
+- `dist/focus-charge-1.1.2-release.apk`、`dist/version-1.1.2.json`、`dist/release-notes-1.1.2.txt`；`tools/p8_ai_detail.png` 更新为 30 道题截图。
+
 ### 新增（P10 应用内在线升级 + GitHub Releases 发版，2026-12-31，v1.1.0 / v1.1.1）
 - **应用内在线升级（方案 1：自建更新通道）**：代码与更新包托管在 GitHub 公开仓库 `rheet-0527/focus-charge`，每个 Release 同时挂 `version.json` 清单与 `focus-charge-<ver>-release.apk`；App 固定从 `https://github.com/rheet-0527/focus-charge/releases/latest/download/version.json` 检查更新（`app_config.update_manifest_url`）。
   - `update/UpdateManifest.kt`：清单解析（`version_code / version_name / apk_url / sha256 / size_bytes / notes`，中文错误提示）与相对 `apk_url` 解析（解析到清单同目录，保证清单与 APK 同一次发布）。

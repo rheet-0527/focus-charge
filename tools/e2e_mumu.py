@@ -1441,7 +1441,8 @@ def flow_upgrade(args) -> int:
     expect_text(f"发现新版本 v{new_ver}", timeout=25.0)
     screenshot("p10_upgrade_available.png")
     tap_text("立即更新")
-    expect_text("安装包已就绪", timeout=60.0)
+    # GitHub 资产 CDN 在模拟器网络下可能只有几 KB/s，1.3MB 的包给足 5 分钟
+    expect_text("安装包已就绪", timeout=300.0)
     screenshot("p10_upgrade_ready.png")
     clean_installer_task()
     tap_text("立即安装")
