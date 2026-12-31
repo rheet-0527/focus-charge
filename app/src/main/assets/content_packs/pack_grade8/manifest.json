@@ -1,0 +1,17 @@
+{
+  "pack_id": "pack_grade8",
+  "pack_name": "八年级",
+  "pack_version": "1.0.0",
+  "schema_version": 1,
+  "type": "static",
+  "category": "physics",
+  "description": "物理、生物、历史",
+  "grade": "grade8",
+  "builtin": false,
+  "default_theme": "lab",
+  "sequence_file": "sequences.json",
+  "unlock": {
+    "type": "stars_total",
+    "value": 45
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "smoke_puff",
+  "config_ref": "smoke",
+  "intensity_scale": 1.0,
+  "params": {
+    "opacity_max": 0.45,
+    "life_sec": [
+      2.0,
+      4.0
+    ],
+    "size_ratio": [
+      0.25,
+      0.5
+    ]
+  }
+}

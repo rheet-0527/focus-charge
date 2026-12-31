@@ -1,0 +1,24 @@
+{
+  "pack_id": "pack_number",
+  "pack_name": "数字冲锋",
+  "pack_version": "1.0.0",
+  "schema_version": 1,
+  "type": "generated",
+  "category": "number",
+  "description": "1 到 N 按序点击，经典舒尔特方格",
+  "builtin": true,
+  "default_theme": "warm_terracotta",
+  "unlock": {
+    "type": "free"
+  },
+  "generator": {
+    "name": "schulte_number",
+    "params": {
+      "start": 1,
+      "step": 1,
+      "order": "asc",
+      "shuffle": "fisher_yates"
+    },
+    "hint_template": "本局用时 {time}s，失误 {errors} 次"
+  }
+}

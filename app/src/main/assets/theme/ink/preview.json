@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "ink",
+  "name": "水墨国风",
+  "colors": {
+    "bg": "#EDE7DA",
+    "card_normal": "#FBF7EE",
+    "card_text": "#2A2622",
+    "card_done": "#D9D2C3",
+    "card_done_text": "#6F6658",
+    "target_highlight": "#8C2E2E",
+    "accent": "#5A6B57"
+  },
+  "optional_images": [
+    "bg.png",
+    "card_normal.png",
+    "card_done.png",
+    "preview_thumb.png"
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_science_primary",
+  "updated_at": "2026-12-31",
+  "sequences": [
+    {
+      "id": "sci_frog_lifecycle_001",
+      "title": "青蛙的生命周期",
+      "subtitle": "按生长发育顺序点击",
+      "difficulty": 3,
+      "items": [
+        "蛙卵",
+        "蝌蚪",
+        "长出后肢",
+        "长出前肢",
+        "幼蛙",
+        "成蛙"
+      ],
+      "hint": "两栖动物变态发育：蝌蚪用鳃呼吸，成蛙用肺兼皮肤呼吸。",
+      "support_disturb": true,
+      "skin_tag": "forest",
+      "tags": [
+        "科学",
+        "生命周期"
+      ]
+    },
+    {
+      "id": "sci_butterfly_lifecycle_001",
+      "title": "蝴蝶的一生",
+      "subtitle": "按生长发育顺序点击",
+      "difficulty": 2,
+      "items": [
+        "卵",
+        "幼虫",
+        "蛹",
+        "成虫"
+      ],
+      "hint": "蝴蝶属于完全变态发育：卵 → 幼虫 → 蛹 → 成虫。",
+      "support_disturb": true,
+      "skin_tag": "forest",
+      "tags": [
+        "科学",
+        "生命周期"
+      ]
+    },
+    {
+      "id": "sci_plant_growth_001",
+      "title": "植物的生长过程",
+      "subtitle": "按生长发育顺序点击",
+      "difficulty": 2,
+      "items": [
+        "种子萌发",
+        "长出根",
+        "抽出幼苗",
+        "展开叶片",
+        "开花结果"
+      ],
+      "hint": "种子先扎根再长茎叶，成熟后开花结果。",
+      "support_disturb": true,
+      "skin_tag": "forest",
+      "tags": [
+        "科学",
+        "生命周期"
+      ]
+    },
+    {
+      "id": "sci_food_chain_meadow_001",
+      "title": "草地食物链",
+      "subtitle": "按食物链顺序点击",
+      "difficulty": 2,
+      "items": [
+        "草",
+        "兔子",
+        "蛇",
+        "老鹰"
+      ],
+      "hint": "食物链从生产者开始：草 → 兔子 → 蛇 → 老鹰。",
+      "support_disturb": true,
+      "skin_tag": "forest",
+      "tags": [
+        "科学",
+        "食物链"
+      ]
+    },
+    {
+      "id": "sci_food_chain_ocean_001",
+      "title": "海洋食物链",
+      "subtitle": "按食物链顺序点击",
+      "difficulty": 3,
+      "items": [
+        "浮游植物",
+        "浮游动物",
+        "小鱼",
+        "大鱼",
+        "鲨鱼"
+      ],
+      "hint": "海洋食物链：浮游植物 → 浮游动物 → 小鱼 → 大鱼 → 鲨鱼。",
+      "support_disturb": true,
+      "skin_tag": "forest",
+      "tags": [
+        "科学",
+        "食物链"
+      ]
+    },
+    {
+      "id": "sci_silkworm_lifecycle_001",
+      "title": "蚕的一生",
+      "subtitle": "按生长发育顺序点击",
+      "difficulty": 3,
+      "items": [
+        "蚕卵",
+        "蚁蚕",
+        "蜕皮成长",
+        "吐丝结茧",
+        "蚕蛾破茧"
+      ],
+      "hint": "蚕的一生经历卵、幼虫、蛹、成虫四个阶段。",
+      "support_disturb": true,
+      "skin_tag": "forest",
+      "tags": [
+        "科学",
+        "生命周期"
+      ]
+    },
+    {
+      "id": "sci_chicken_hatch_001",
+      "title": "小鸡孵化过程",
+      "subtitle": "按孵化顺序点击",
+      "difficulty": 2,
+      "items": [
+        "受精卵",
+        "胚胎发育",
+        "啄破蛋壳",
+        "雏鸡出壳"
+      ],
+      "hint": "鸡卵受精后在适宜温度下发育成胚胎，最后啄壳而出。",
+      "support_disturb": true,
+      "skin_tag": "forest",
+      "tags": [
+        "科学",
+        "生命周期"
+      ]
+    },
+    {
+      "id": "sci_water_cycle_001",
+      "title": "水循环过程",
+      "subtitle": "按水循环顺序点击",
+      "difficulty": 3,
+      "items": [
+        "太阳照射",
+        "水分蒸发",
+        "水汽凝结",
+        "形成降水",
+        "汇入江河"
+      ],
+      "hint": "太阳提供能量，水汽上升遇冷凝结成云，再以降水回到地面。",
+      "support_disturb": true,
+      "skin_tag": "forest",
+      "tags": [
+        "科学",
+        "地球"
+      ]
+    }
+  ]
+}

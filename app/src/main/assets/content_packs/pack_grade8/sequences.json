@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_grade8",
+  "updated_at": "2026-12-31",
+  "sequences": [
+    {
+      "id": "phy8_plane_mirror_001",
+      "title": "探究平面镜成像特点",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 3,
+      "items": [
+        "竖立玻璃板",
+        "点燃蜡烛放前方",
+        "移动未点燃蜡烛",
+        "找到重合位置",
+        "记录物距像距"
+      ],
+      "hint": "用玻璃板代替平面镜便于确定像的位置；像与物到镜面的距离相等。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "物理",
+        "实验"
+      ]
+    },
+    {
+      "id": "phy8_convex_lens_001",
+      "title": "探究凸透镜成像规律",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 3,
+      "items": [
+        "测量焦距",
+        "固定透镜和光屏",
+        "调整三者同高",
+        "移动蜡烛观察像",
+        "记录物距像距"
+      ],
+      "hint": "烛焰、凸透镜、光屏中心要在同一高度；物距改变，像的性质随之改变。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "物理",
+        "实验"
+      ]
+    },
+    {
+      "id": "phy8_boil_water_001",
+      "title": "观察水的沸腾实验",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 3,
+      "items": [
+        "按序组装器材",
+        "加热至沸腾",
+        "观察气泡变化",
+        "记录温度时间",
+        "绘制温度图像"
+      ],
+      "hint": "水沸腾时持续吸热但温度保持不变，气泡在上升过程中变大。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "物理",
+        "实验"
+      ]
+    },
+    {
+      "id": "phy8_density_measure_001",
+      "title": "测量盐水密度步骤",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 3,
+      "items": [
+        "调节天平平衡",
+        "测烧杯和盐水总质量",
+        "倒入量筒测体积",
+        "测剩余质量",
+        "计算盐水密度"
+      ],
+      "hint": "ρ = (m总 - m剩) / V，先测总质量再测剩余质量可减小容器残留误差。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "物理",
+        "实验"
+      ]
+    },
+    {
+      "id": "bio8_leaf_starch_001",
+      "title": "绿叶在光下制造淀粉实验",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 4,
+      "items": [
+        "暗处理",
+        "选叶遮光",
+        "光照数小时",
+        "酒精隔水脱色",
+        "滴加碘液",
+        "观察颜色"
+      ],
+      "hint": "暗处理消耗原有淀粉；见光部分遇碘变蓝，说明光合作用产生淀粉。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "生物",
+        "实验"
+      ]
+    },
+    {
+      "id": "his8_long_march_001",
+      "title": "红军长征路线",
+      "subtitle": "按行军路线时序点击",
+      "difficulty": 4,
+      "items": [
+        "瑞金出发",
+        "遵义会议",
+        "四渡赤水",
+        "飞夺泸定桥",
+        "爬雪山过草地",
+        "会宁会师"
+      ],
+      "hint": "1934—1936 年长征：遵义会议是生死攸关的转折点。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "历史"
+      ]
+    },
+    {
+      "id": "his8_reform_open_001",
+      "title": "改革开放进程",
+      "subtitle": "按时间先后顺序点击",
+      "difficulty": 3,
+      "items": [
+        "十一届三中全会",
+        "家庭联产承包责任制",
+        "设立经济特区",
+        "建立市场经济体制",
+        "加入世界贸易组织"
+      ],
+      "hint": "1978 年十一届三中全会开启改革开放，2001 年加入世界贸易组织。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "历史"
+      ]
+    },
+    {
+      "id": "his8_xinhai_revolution_001",
+      "title": "辛亥革命过程",
+      "subtitle": "按时间先后顺序点击",
+      "difficulty": 2,
+      "items": [
+        "武昌起义",
+        "各省纷纷响应",
+        "中华民国成立",
+        "清帝退位"
+      ],
+      "hint": "1911 年武昌起义爆发，次年中华民国成立、清帝退位。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "历史"
+      ]
+    }
+  ]
+}

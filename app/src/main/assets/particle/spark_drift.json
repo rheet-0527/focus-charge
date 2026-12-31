@@ -1,0 +1,10 @@
+{
+  "id": "spark_drift",
+  "config_ref": "drift",
+  "intensity_scale": 1.0,
+  "params": {
+    "count": 6,
+    "speed": 0.3,
+    "alpha": 0.25
+  }
+}

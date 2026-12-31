@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "history",
+  "name": "古风卷轴",
+  "colors": {
+    "bg": "#F2E8D5",
+    "card_normal": "#FCF5E6",
+    "card_text": "#322619",
+    "card_done": "#E2D2B4",
+    "card_done_text": "#6B5B44",
+    "target_highlight": "#A63A2E",
+    "accent": "#8A5A2B"
+  },
+  "optional_images": [
+    "bg.png",
+    "card_normal.png",
+    "card_done.png",
+    "preview_thumb.png"
+  ]
+}

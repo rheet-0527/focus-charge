@@ -1,0 +1,17 @@
+{
+  "pack_id": "pack_grade9",
+  "pack_name": "九年级",
+  "pack_version": "1.0.0",
+  "schema_version": 1,
+  "type": "static",
+  "category": "chemistry",
+  "description": "化学、物理、历史、道法、数学流程",
+  "grade": "grade9",
+  "builtin": false,
+  "default_theme": "lab",
+  "sequence_file": "sequences.json",
+  "unlock": {
+    "type": "stars_total",
+    "value": 60
+  }
+}

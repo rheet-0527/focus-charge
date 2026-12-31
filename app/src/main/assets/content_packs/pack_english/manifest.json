@@ -1,0 +1,16 @@
+{
+  "pack_id": "pack_english",
+  "pack_name": "英语",
+  "pack_version": "1.0.0",
+  "schema_version": 1,
+  "type": "static",
+  "category": "english",
+  "description": "英语短句排序",
+  "grade": "primary",
+  "builtin": true,
+  "default_theme": "warm_terracotta",
+  "sequence_file": "sequences.json",
+  "unlock": {
+    "type": "free"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AppConfig",
+  "type": "object",
+  "required": [
+    "app_version",
+    "config_version",
+    "orientation",
+    "preview_sec_default",
+    "preview_sec_reminder",
+    "rest_reminder_min",
+    "hint_per_game",
+    "max_board_rows",
+    "max_board_cols",
+    "min_cell_dp"
+  ],
+  "properties": {
+    "app_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "orientation": {
+      "type": "string",
+      "enum": [
+        "portrait",
+        "landscape",
+        "auto"
+      ]
+    },
+    "preview_sec_default": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 30
+    },
+    "preview_sec_reminder": {
+      "type": "boolean"
+    },
+    "rest_reminder_min": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "hint_per_game": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "max_board_rows": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 12
+    },
+    "max_board_cols": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 12
+    },
+    "min_cell_dp": {
+      "type": "integer",
+      "minimum": 32,
+      "maximum": 120
+    },
+    "update_manifest_url": {
+      "type": "string",
+      "pattern": "^https://",
+      "description": "P10 在线升级清单地址（GitHub Releases latest/download/version.json）；留空或删除则不启用更新检查"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_grade7",
+  "updated_at": "2026-12-31",
+  "sequences": [
+    {
+      "id": "bio7_microscope_001",
+      "title": "显微镜使用步骤",
+      "subtitle": "按操作先后顺序点击",
+      "difficulty": 3,
+      "items": [
+        "取镜安放",
+        "对光",
+        "放置玻片",
+        "调焦观察",
+        "收镜"
+      ],
+      "hint": "对光成功的标志：看到明亮圆形视野。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "生物",
+        "实验"
+      ]
+    },
+    {
+      "id": "bio7_slide_make_001",
+      "title": "制作洋葱表皮细胞装片",
+      "subtitle": "按实验操作顺序点击",
+      "difficulty": 3,
+      "items": [
+        "擦净载玻片",
+        "滴清水",
+        "撕取表皮",
+        "展平盖片",
+        "染色观察"
+      ],
+      "hint": "滴清水保持细胞形态，盖盖玻片时从一侧缓缓放下避免气泡。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "生物",
+        "实验"
+      ]
+    },
+    {
+      "id": "bio7_seed_germ_001",
+      "title": "种子萌发的过程",
+      "subtitle": "按萌发顺序点击",
+      "difficulty": 2,
+      "items": [
+        "吸水膨胀",
+        "胚根突破种皮",
+        "胚轴伸长",
+        "胚芽展开成叶"
+      ],
+      "hint": "萌发时先长胚根后长胚芽，胚根发育成根。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "生物"
+      ]
+    },
+    {
+      "id": "geo7_map_reading_001",
+      "title": "地图阅读步骤",
+      "subtitle": "按读图步骤点击",
+      "difficulty": 2,
+      "items": [
+        "看比例尺",
+        "辨方向",
+        "读图例",
+        "找目标位置"
+      ],
+      "hint": "地图三要素：比例尺、方向、图例。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "地理"
+      ]
+    },
+    {
+      "id": "geo7_contour_reading_001",
+      "title": "等高线地形图判读",
+      "subtitle": "按判读步骤点击",
+      "difficulty": 3,
+      "items": [
+        "读海拔数值",
+        "看等高线疏密",
+        "辨山脊山谷",
+        "判断坡度陡缓"
+      ],
+      "hint": "等高线越密坡度越陡；向低处凸为山脊，向高处凸为山谷。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "地理"
+      ]
+    },
+    {
+      "id": "his7_qin_unify_001",
+      "title": "秦灭六国的顺序",
+      "subtitle": "按时间先后顺序点击",
+      "difficulty": 4,
+      "items": [
+        "灭韩",
+        "灭赵",
+        "灭魏",
+        "灭楚",
+        "灭燕",
+        "灭齐"
+      ],
+      "hint": "公元前 230—前 221 年，秦先后灭韩、赵、魏、楚、燕、齐，完成统一。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "历史"
+      ]
+    },
+    {
+      "id": "his7_silkroad_route_001",
+      "title": "张骞出使西域路线",
+      "subtitle": "按路线先后顺序点击",
+      "difficulty": 2,
+      "items": [
+        "长安出发",
+        "经河西走廊",
+        "过玉门关",
+        "到达西域诸国"
+      ],
+      "hint": "丝绸之路从长安出发，经河西走廊通往西域。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "历史",
+        "地理"
+      ]
+    },
+    {
+      "id": "pol7_conflict_solve_001",
+      "title": "化解同学冲突的步骤",
+      "subtitle": "按沟通步骤点击",
+      "difficulty": 2,
+      "items": [
+        "冷静倾听",
+        "换位思考",
+        "表达感受",
+        "协商方案",
+        "达成共识"
+      ],
+      "hint": "先处理情绪再解决问题：倾听、共情、表达、协商。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "道德与法治"
+      ]
+    }
+  ]
+}

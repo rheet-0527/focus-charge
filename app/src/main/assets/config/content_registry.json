@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "packs": [
+    { "pack_id": "pack_number",          "path": "content_packs/pack_number",          "order": 1, "builtin": true },
+    { "pack_id": "pack_icon_seq",        "path": "content_packs/pack_icon_seq",        "order": 2, "builtin": true },
+    { "pack_id": "pack_chinese",         "path": "content_packs/pack_chinese",         "order": 3, "builtin": true },
+    { "pack_id": "pack_english",         "path": "content_packs/pack_english",         "order": 4, "builtin": true },
+    { "pack_id": "pack_science_primary", "path": "content_packs/pack_science_primary", "order": 5, "builtin": false },
+    { "pack_id": "pack_grade7",          "path": "content_packs/pack_grade7",          "order": 6, "builtin": false },
+    { "pack_id": "pack_grade8",          "path": "content_packs/pack_grade8",          "order": 7, "builtin": false },
+    { "pack_id": "pack_grade9",          "path": "content_packs/pack_grade9",          "order": 8, "builtin": false },
+    { "pack_id": "pack_ai",              "path": "content_packs/pack_ai",              "order": 9, "builtin": false }
+  ]
+}

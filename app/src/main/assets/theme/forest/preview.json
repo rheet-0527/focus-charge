@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "forest",
+  "name": "森林",
+  "colors": {
+    "bg": "#E8F1E6",
+    "card_normal": "#F8FCF6",
+    "card_text": "#1C2E1F",
+    "card_done": "#D2E3CE",
+    "card_done_text": "#4B674D",
+    "target_highlight": "#2E8B57",
+    "accent": "#3E7C44"
+  },
+  "optional_images": [
+    "bg.png",
+    "card_normal.png",
+    "card_done.png",
+    "preview_thumb.png"
+  ]
+}

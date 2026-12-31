@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 仅 debug：允许明文 HTTP。端到端可用 fc_update_url 启动参数指向本机测试更新服务；
+         release 包不合并此文件，只允许 HTTPS（GitHub Releases）。 -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

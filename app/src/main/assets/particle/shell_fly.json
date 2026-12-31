@@ -1,0 +1,13 @@
+{
+  "id": "shell_fly",
+  "config_ref": "shell",
+  "intensity_scale": 1.0,
+  "params": {
+    "speed_rng": [
+      0.9,
+      1.4
+    ],
+    "trail_enabled": true,
+    "max_concurrent": 1
+  }
+}

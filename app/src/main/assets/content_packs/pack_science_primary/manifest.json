@@ -1,0 +1,17 @@
+{
+  "pack_id": "pack_science_primary",
+  "pack_name": "小学科学",
+  "pack_version": "1.0.0",
+  "schema_version": 1,
+  "type": "static",
+  "category": "science",
+  "description": "生命周期、食物链",
+  "grade": "primary",
+  "builtin": false,
+  "default_theme": "forest",
+  "sequence_file": "sequences.json",
+  "unlock": {
+    "type": "stars_total",
+    "value": 15
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "default_light",
+  "name": "护眼浅色",
+  "colors": {
+    "bg": "#F6F7F9",
+    "card_normal": "#FFFFFF",
+    "card_text": "#1B2430",
+    "card_done": "#E6E9EE",
+    "card_done_text": "#63707E",
+    "target_highlight": "#0E9F8E",
+    "accent": "#2F6BFF"
+  },
+  "optional_images": [
+    "bg.png",
+    "card_normal.png",
+    "card_done.png",
+    "preview_thumb.png"
+  ]
+}

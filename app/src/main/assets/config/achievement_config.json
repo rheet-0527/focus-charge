@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "achievements": [
+    { "id": "first_clear", "name": "初次专注", "icon": "ui/icon/ach_first.png",
+      "desc": "完成第一局训练", "condition": { "type": "clear_count", "value": 1 } },
+    { "id": "zero_mistake_25", "name": "零失误大师", "icon": "ui/icon/ach_zero.png",
+      "desc": "5×5 及以上，零失误通关",
+      "condition": { "type": "zero_mistake", "min_level": "normal" } },
+    { "id": "hell_clear", "name": "地狱挑战者", "icon": "ui/icon/ach_hell.png",
+      "desc": "完成一次地狱难度（8×8）",
+      "condition": { "type": "level_clear", "level_id": "hell" } },
+    { "id": "streak_7", "name": "坚持一周", "icon": "ui/icon/ach_streak7.png",
+      "desc": "连续打卡 7 天", "condition": { "type": "streak_days", "value": 7 } },
+    { "id": "pack_g9_clear", "name": "九年级通关", "icon": "ui/icon/ach_g9.png",
+      "desc": "完成九年级包全部关卡",
+      "condition": { "type": "pack_clear", "pack_id": "pack_grade9" } },
+    { "id": "ai_explorer", "name": "AI 探索者", "icon": "ui/icon/ach_ai.png",
+      "desc": "完成 AI 通识包全部关卡",
+      "condition": { "type": "pack_clear", "pack_id": "pack_ai" } }
+  ]
+}

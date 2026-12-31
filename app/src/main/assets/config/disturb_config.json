@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "master_switch_key": "disturb_enabled",
+  "profiles": {
+    "none":   { "smoke": 0,   "shell": 0,   "flash": 0,   "shake": 0,   "drift": 0.2 },
+    "light":  { "smoke": 0.3, "shell": 0,   "flash": 0.1, "shake": 0,   "drift": 0.6 },
+    "medium": { "smoke": 0.6, "shell": 0.4, "flash": 0.3, "shake": 0.3, "drift": 1.0 },
+    "heavy":  { "smoke": 1.0, "shell": 0.9, "flash": 0.6, "shake": 1.0, "drift": 1.4 }
+  },
+  "smoke": {
+    "opacity_max": 0.45,
+    "life_sec": [2.0, 4.0],
+    "spawn_gap_sec": [3.0, 6.0],
+    "size_ratio": [0.25, 0.5],
+    "max_concurrent": 3,
+    "avoid_cover_cells": 2
+  },
+  "shell": {
+    "speed_rng": [0.9, 1.4],
+    "spawn_gap_sec": [4.0, 8.0],
+    "trail_enabled": true,
+    "shake_amplitude": 0.02,
+    "shake_duration_sec": 0.3,
+    "max_concurrent": 1
+  },
+  "flash": { "interval_sec": [5.0, 9.0], "alpha": 0.15, "duration_sec": 0.2 },
+  "drift": { "count": 6, "speed": 0.3, "alpha": 0.25 },
+  "quality": { "low": 0.5, "mid": 1.0, "high": 1.5 },
+  "a11y": {
+    "min_text_contrast": 4.5,
+    "done_text_contrast_min": 3.0,
+    "smoke_max_opacity_limit": 0.5
+  }
+}

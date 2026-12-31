@@ -1,0 +1,17 @@
+{
+  "pack_id": "pack_ai",
+  "pack_name": "AI 通识",
+  "pack_version": "1.0.0",
+  "schema_version": 1,
+  "type": "static",
+  "category": "ai",
+  "description": "人工智能科普顺序",
+  "grade": "public",
+  "builtin": false,
+  "default_theme": "tech",
+  "sequence_file": "sequences.json",
+  "unlock": {
+    "type": "stars_total",
+    "value": 30
+  }
+}

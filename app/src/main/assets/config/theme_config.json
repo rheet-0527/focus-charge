@@ -1,0 +1,130 @@
+{
+  "version": "1.0.0",
+  "default": "warm_terracotta",
+  "themes": [
+    {
+      "id": "warm_terracotta",
+      "name": "暖陶手作",
+      "path": "theme/warm_terracotta",
+      "colors": {
+        "bg": "#EFDCC2",
+        "bg_highlight": "#F8EDD9",
+        "bg_deep": "#E5CBA8",
+        "card_normal": "#FFF8EC",
+        "card_stroke": "#D8B994",
+        "shadow": "#8A5A32",
+        "card_text": "#3A2718",
+        "card_done": "#E8D3B6",
+        "card_done_text": "#7A6049",
+        "target_highlight": "#D96B38",
+        "accent": "#B8532A"
+      },
+      "unlock": { "type": "free" }
+    },
+    {
+      "id": "default_dark",
+      "name": "护眼深色",
+      "path": "theme/default_dark",
+      "colors": {
+        "bg": "#12161C",
+        "card_normal": "#1E2530",
+        "card_text": "#F2F5F8",
+        "card_done": "#2C3542",
+        "card_done_text": "#9BA8B8",
+        "target_highlight": "#37C2B4",
+        "accent": "#5B8DEF"
+      },
+      "unlock": { "type": "free" }
+    },
+    {
+      "id": "default_light",
+      "name": "护眼浅色",
+      "path": "theme/default_light",
+      "colors": {
+        "bg": "#F6F7F9",
+        "card_normal": "#FFFFFF",
+        "card_text": "#1B2430",
+        "card_done": "#E6E9EE",
+        "card_done_text": "#63707E",
+        "target_highlight": "#0E9F8E",
+        "accent": "#2F6BFF"
+      },
+      "unlock": { "type": "free" }
+    },
+    {
+      "id": "ink",
+      "name": "水墨国风",
+      "path": "theme/ink",
+      "colors": {
+        "bg": "#EDE7DA",
+        "card_normal": "#FBF7EE",
+        "card_text": "#2A2622",
+        "card_done": "#D9D2C3",
+        "card_done_text": "#6F6658",
+        "target_highlight": "#8C2E2E",
+        "accent": "#5A6B57"
+      },
+      "unlock": { "type": "stars_total", "value": 10 }
+    },
+    {
+      "id": "lab",
+      "name": "实验室",
+      "path": "theme/lab",
+      "colors": {
+        "bg": "#101A24",
+        "card_normal": "#1B2A38",
+        "card_text": "#F0F6FA",
+        "card_done": "#263847",
+        "card_done_text": "#9FB2C0",
+        "target_highlight": "#38D0E8",
+        "accent": "#5B8DEF"
+      },
+      "unlock": { "type": "stars_total", "value": 20 }
+    },
+    {
+      "id": "tech",
+      "name": "科技数据流",
+      "path": "theme/tech",
+      "colors": {
+        "bg": "#0C1220",
+        "card_normal": "#172238",
+        "card_text": "#ECF2FF",
+        "card_done": "#22304C",
+        "card_done_text": "#9EAECB",
+        "target_highlight": "#6CE5C8",
+        "accent": "#7C6BFF"
+      },
+      "unlock": { "type": "stars_total", "value": 40 }
+    },
+    {
+      "id": "history",
+      "name": "古风卷轴",
+      "path": "theme/history",
+      "colors": {
+        "bg": "#F2E8D5",
+        "card_normal": "#FCF5E6",
+        "card_text": "#322619",
+        "card_done": "#E2D2B4",
+        "card_done_text": "#6B5B44",
+        "target_highlight": "#A63A2E",
+        "accent": "#8A5A2B"
+      },
+      "unlock": { "type": "stars_total", "value": 60 }
+    },
+    {
+      "id": "forest",
+      "name": "森林",
+      "path": "theme/forest",
+      "colors": {
+        "bg": "#E8F1E6",
+        "card_normal": "#F8FCF6",
+        "card_text": "#1C2E1F",
+        "card_done": "#D2E3CE",
+        "card_done_text": "#4B674D",
+        "target_highlight": "#2E8B57",
+        "accent": "#3E7C44"
+      },
+      "unlock": { "type": "stars_total", "value": 80 }
+    }
+  ]
+}

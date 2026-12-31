@@ -1,0 +1,23 @@
+# Gradle / Android 构建产物
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 本地签名与发布产物（绝不入库：keystore、APK、发布清单）
+release/
+dist/
+*.jks
+*.keystore
+keystore.properties
+*.apk
+
+# 端到端临时文件与 Python 缓存
+.e2e/
+__pycache__/
+*.pyc

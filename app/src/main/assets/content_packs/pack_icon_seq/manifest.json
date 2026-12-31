@@ -1,0 +1,16 @@
+{
+  "pack_id": "pack_icon_seq",
+  "pack_name": "图标序列",
+  "pack_version": "1.0.0",
+  "schema_version": 1,
+  "type": "static",
+  "category": "icon",
+  "description": "按图标含义或顺序点击",
+  "grade": "public",
+  "builtin": true,
+  "default_theme": "warm_terracotta",
+  "sequence_file": "sequences.json",
+  "unlock": {
+    "type": "free"
+  }
+}

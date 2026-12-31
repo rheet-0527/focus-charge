@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Sequence",
+  "type": "object",
+  "required": ["id", "title", "difficulty", "items"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "subtitle": { "type": "string" },
+    "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "items": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 8,
+      "items": {
+        "anyOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "required": ["text"],
+            "properties": {
+              "text": { "type": "string" },
+              "image": { "type": "string" }
+            }
+          }
+        ]
+      }
+    },
+    "item_type": { "type": "string", "enum": ["text", "image", "mixed"] },
+    "hint": { "type": "string" },
+    "tips": { "type": "array", "maxItems": 3, "items": { "type": "string" } },
+    "support_disturb": { "type": "boolean" },
+    "skin_tag": { "type": "string" },
+    "preview_sec": { "type": "integer", "minimum": 3, "maximum": 30 },
+    "board_override": {
+      "type": "object",
+      "required": ["rows", "cols"],
+      "properties": {
+        "rows": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "cols": { "type": "integer", "minimum": 1, "maximum": 8 }
+      }
+    },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "source": { "type": "string" }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "lab",
+  "name": "实验室",
+  "colors": {
+    "bg": "#101A24",
+    "card_normal": "#1B2A38",
+    "card_text": "#F0F6FA",
+    "card_done": "#263847",
+    "card_done_text": "#9FB2C0",
+    "target_highlight": "#38D0E8",
+    "accent": "#5B8DEF"
+  },
+  "optional_images": [
+    "bg.png",
+    "card_normal.png",
+    "card_done.png",
+    "preview_thumb.png"
+  ]
+}

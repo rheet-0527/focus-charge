@@ -1,0 +1,435 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_ai",
+  "updated_at": "2026-12-31",
+  "sequences": [
+    {
+      "id": "ai_fund_llm_pipeline_001",
+      "title": "大模型一次生成流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "输入文本分词",
+        "Token 转 Embedding",
+        "Transformer 前向计算",
+        "输出层算概率",
+        "采样解码出词",
+        "拼接直至结束"
+      ],
+      "hint": "大模型基础：输入先分词成 Token，经 Embedding 与 Transformer 前向计算得到词表概率，再采样解码并逐个拼接，直到结束符。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "大模型基础"
+      ],
+      "source": "llm-radar 知识点：fundamental.token、fundamental.transformer、fundamental.llm"
+    },
+    {
+      "id": "ai_mem_estimate_001",
+      "title": "显存占用估算步骤",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "确定模型参数量",
+        "选择权重精度",
+        "计算权重显存",
+        "估算 KV Cache 大小",
+        "核对激活与碎片",
+        "汇总总显存需求"
+      ],
+      "hint": "显存与硬件：权重显存 = 参数量 × 每参数字节数（FP16 为 2 字节），再叠加 KV Cache、激活与显存碎片。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "显存与硬件"
+      ],
+      "source": "llm-radar 知识点：memory.weight、memory.kv_cache、memory.bandwidth"
+    },
+    {
+      "id": "ai_arch_serving_001",
+      "title": "推理服务请求链路",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "请求到达网关",
+        "调度器排队分批",
+        "Prefill 预填充",
+        "Decode 逐 token 生成",
+        "流式返回结果"
+      ],
+      "hint": "部署架构：网关接入后由调度器做 Continuous Batching，先 Prefill 再 Decode，逐 token 流式返回。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "部署架构"
+      ],
+      "source": "llm-radar 知识点：arch.serving、arch.pd、concurrency.batching"
+    },
+    {
+      "id": "ai_op_flash_attn_001",
+      "title": "FlashAttention 计算思路",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "输入分块加载",
+        "块内计算注意力",
+        "在线更新 Softmax",
+        "累积输出并写回"
+      ],
+      "hint": "算子优化：把注意力切块放进 SRAM，用 Online Softmax 分块归约，避免在显存中生成完整注意力矩阵。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "算子优化"
+      ],
+      "source": "llm-radar 知识点：operator.flash、operator.fusion"
+    },
+    {
+      "id": "ai_conc_capacity_001",
+      "title": "容量规划步骤",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "统计峰值请求",
+        "测单请求延迟",
+        "用 Little 定律算并发",
+        "压测找吞吐拐点",
+        "核对 SLO 余量"
+      ],
+      "hint": "并发与容量：并发 ≈ QPS × 平均延迟（Little 定律），再用压测找吞吐拐点并预留 SLO 余量。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "并发与容量"
+      ],
+      "source": "llm-radar 知识点：concurrency.capacity、concurrency.latency"
+    },
+    {
+      "id": "ai_tune_lora_001",
+      "title": "LoRA 微调流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "准备领域数据",
+        "加载基座模型",
+        "冻结原始权重",
+        "注入低秩矩阵",
+        "训练适配器参数",
+        "评估后合并权重"
+      ],
+      "hint": "模型调优：冻结基座权重，只训练低秩适配器，显存占用小；评估通过后可合并回基座。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "模型调优"
+      ],
+      "source": "llm-radar 知识点：tuning.peft、tuning.data"
+    },
+    {
+      "id": "ai_tune_rlhf_001",
+      "title": "RLHF 偏好对齐流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "收集偏好数据",
+        "训练奖励模型",
+        "策略模型采样作答",
+        "奖励模型打分",
+        "PPO 更新策略"
+      ],
+      "hint": "模型调优：先用人类偏好训练奖励模型，再让策略模型采样、打分并用 PPO（或 DPO/GRPO）优化策略。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "模型调优"
+      ],
+      "source": "llm-radar 知识点：tuning.rlhf"
+    },
+    {
+      "id": "ai_stab_incident_001",
+      "title": "线上故障排查顺序",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "收到告警",
+        "确认影响范围",
+        "定位瓶颈环节",
+        "止血限流降级",
+        "根因修复",
+        "复盘补监控"
+      ],
+      "hint": "稳定性排障：先止血再定位根因——限流降级、回滚发布、补齐监控告警与复盘。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "稳定性排障"
+      ],
+      "source": "llm-radar 知识点：stability.oom、stability.troubleshoot、stability.govern、stability.monitor"
+    },
+    {
+      "id": "ai_data_update_001",
+      "title": "知识库更新流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "抽取文档内容",
+        "清洗与分段",
+        "生成新版本索引",
+        "灰度验证效果",
+        "原子切换生效",
+        "按版本过滤旧数据"
+      ],
+      "hint": "数据处理实战：更新走影子数据、灰度验证与原子切换，查询按版本过滤保证读一致。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "数据处理实战"
+      ],
+      "source": "llm-radar 知识点：data.consistency、data.extract"
+    },
+    {
+      "id": "ai_rag_pipeline_001",
+      "title": "RAG 全流程",
+      "subtitle": "按 RAG 处理顺序点击",
+      "difficulty": 3,
+      "items": [
+        "文档解析与切分",
+        "Embedding 建索引",
+        "混合检索与重排",
+        "上下文整合生成",
+        "评估与迭代"
+      ],
+      "hint": "RAG 与检索实战：先切分再向量化入库，BM25 与向量混合召回后 Rerank，拼进上下文生成，最后用指标评估迭代。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "RAG与检索实战"
+      ],
+      "source": "llm-radar 知识点：rag.chunking、rag.embedding、rag.retrieval、rag.generation、rag.eval、rag.arch"
+    },
+    {
+      "id": "ai_rag_rerank_001",
+      "title": "检索重排流程",
+      "subtitle": "按检索顺序点击",
+      "difficulty": 3,
+      "items": [
+        "用户问题改写",
+        "BM25 关键词召回",
+        "向量语义召回",
+        "合并去重",
+        "Rerank 重排",
+        "取 TopK 入上下文"
+      ],
+      "hint": "多路召回扩大候选，再用 Rerank 精排取 TopK，显著提升上下文相关性。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "RAG与检索实战"
+      ],
+      "source": "llm-radar 知识点：rag.retrieval、rag.generation"
+    },
+    {
+      "id": "ai_know_graphrag_001",
+      "title": "GraphRAG 构建流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "抽取实体关系",
+        "构建知识图谱",
+        "社区聚类摘要",
+        "图谱检索召回",
+        "与向量结果融合"
+      ],
+      "hint": "知识库与推理：GraphRAG 从文档抽取实体关系建图，做社区摘要，检索时结合图谱与向量召回。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "知识库与推理"
+      ],
+      "source": "llm-radar 知识点：knowledge.graphrag"
+    },
+    {
+      "id": "ai_know_rope_ext_001",
+      "title": "长度外推方法演进",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "RoPE 旋转位置编码",
+        "位置插值 PI",
+        "NTK 感知缩放",
+        "YaRN 温度缩放"
+      ],
+      "hint": "RoPE 外推路线：位置插值 PI → NTK 感知缩放 → YaRN 温度缩放。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "知识库与推理"
+      ],
+      "source": "llm-radar 知识点：knowledge.rope_ext"
+    },
+    {
+      "id": "ai_prompt_cot_001",
+      "title": "思维链提示流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 2,
+      "items": [
+        "给出清晰任务",
+        "补充少量示例",
+        "要求分步推理",
+        "输出最终答案",
+        "检查推理一致性"
+      ],
+      "hint": "提示词工程：少样本示例 + 分步推理（CoT）能提升复杂任务正确率，并需校验结论一致性。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "提示词工程"
+      ],
+      "source": "llm-radar 知识点：prompt.cot、prompt.design"
+    },
+    {
+      "id": "ai_agent_loop_001",
+      "title": "ReAct 智能体循环",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "接收用户目标",
+        "思考并制定计划",
+        "选择并调用工具",
+        "观察工具返回",
+        "判断是否完成",
+        "输出最终答复"
+      ],
+      "hint": "Agent 与智能体：ReAct 在思考、行动、观察之间循环，直到满足终止条件再给出答复。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "Agent与智能体"
+      ],
+      "source": "llm-radar 知识点：agent.arch、agent.plan、agent.tools"
+    },
+    {
+      "id": "ai_agent_tools_001",
+      "title": "工具调用链路",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "声明工具 Schema",
+        "模型生成调用参数",
+        "校验参数合法性",
+        "执行工具并返回",
+        "结果回填上下文"
+      ],
+      "hint": "Function Calling：先声明工具 Schema，模型产出参数后必须校验再执行，结果回填上下文继续推理。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "Agent与智能体"
+      ],
+      "source": "llm-radar 知识点：agent.tools、agent.frameworks"
+    },
+    {
+      "id": "ai_mm_vlm_001",
+      "title": "VLM 图像理解流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "图像切块编码",
+        "视觉编码器提特征",
+        "模态对齐投影",
+        "与文本拼接融合",
+        "生成文字回答"
+      ],
+      "hint": "多模态：ViT 把图像切块编码成视觉特征，经投影对齐到语言模型空间后与文本融合生成回答。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "多模态"
+      ],
+      "source": "llm-radar 知识点：multimodal.vlm、multimodal.rag"
+    },
+    {
+      "id": "ai_recsys_chain_001",
+      "title": "推荐系统链路",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "多路召回候选",
+        "粗排过滤",
+        "精排模型打分",
+        "融合多目标策略",
+        "重排控制多样性",
+        "曝光反馈回流"
+      ],
+      "hint": "推荐系统：多路召回 → 粗排 → 精排 → 多目标融合 → 重排，再收集曝光点击反馈迭代。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "推荐系统"
+      ],
+      "source": "llm-radar 知识点：recsys.recall、recsys.multiobj、recsys.coldstart、recsys.eval"
+    },
+    {
+      "id": "ai_eval_offline_001",
+      "title": "离线评测流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 3,
+      "items": [
+        "构建评测集",
+        "划分验证与测试",
+        "运行自动指标",
+        "人工复核样本",
+        "分析错误类型",
+        "上线后持续监控"
+      ],
+      "hint": "评估与监控：先建评测集并划分，自动指标（如 MRR/NDCG）与人工复核结合，上线后持续监控并归因错误。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "评估与监控"
+      ],
+      "source": "llm-radar 知识点：eval.metrics、eval.app"
+    },
+    {
+      "id": "ai_eval_hallucination_001",
+      "title": "幻觉治理流程",
+      "subtitle": "按知识流程顺序点击",
+      "difficulty": 4,
+      "items": [
+        "识别幻觉类型",
+        "检索证据核验",
+        "补充上下文约束",
+        "要求引用来源",
+        "兜底拒答降级",
+        "持续采样评估"
+      ],
+      "hint": "幻觉治理：从识别幻觉类型开始，用检索证据核验、上下文约束与引用来源，配合拒答兜底和持续评估。",
+      "support_disturb": true,
+      "skin_tag": "tech",
+      "tags": [
+        "AI 通识",
+        "评估与监控"
+      ],
+      "source": "llm-radar 知识点：eval.hallucination、rag.generation"
+    }
+  ]
+}

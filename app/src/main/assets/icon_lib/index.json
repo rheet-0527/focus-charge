@@ -1,0 +1,164 @@
+{
+  "version": "1.0.0",
+  "groups": [
+    {
+      "group_id": "life",
+      "group_name": "生命",
+      "icons": [
+        {
+          "id": "life_seed",
+          "name": "种子",
+          "file": "life/seed.png"
+        },
+        {
+          "id": "life_sprout",
+          "name": "嫩芽",
+          "file": "life/sprout.png"
+        },
+        {
+          "id": "life_seedling",
+          "name": "幼苗",
+          "file": "life/seedling.png"
+        },
+        {
+          "id": "life_flower",
+          "name": "花朵",
+          "file": "life/flower.png"
+        },
+        {
+          "id": "life_fruit",
+          "name": "果实",
+          "file": "life/fruit.png"
+        },
+        {
+          "id": "life_egg",
+          "name": "卵",
+          "file": "life/egg.png"
+        },
+        {
+          "id": "life_caterpillar",
+          "name": "毛毛虫",
+          "file": "life/caterpillar.png"
+        },
+        {
+          "id": "life_pupa",
+          "name": "蛹",
+          "file": "life/pupa.png"
+        },
+        {
+          "id": "life_butterfly",
+          "name": "蝴蝶",
+          "file": "life/butterfly.png"
+        }
+      ]
+    },
+    {
+      "group_id": "nature",
+      "group_name": "自然",
+      "icons": [
+        {
+          "id": "nature_sun",
+          "name": "太阳",
+          "file": "nature/sun.png"
+        },
+        {
+          "id": "nature_cloud",
+          "name": "云",
+          "file": "nature/cloud.png"
+        },
+        {
+          "id": "nature_rain",
+          "name": "雨",
+          "file": "nature/rain.png"
+        },
+        {
+          "id": "nature_river",
+          "name": "河流",
+          "file": "nature/river.png"
+        },
+        {
+          "id": "nature_sea",
+          "name": "大海",
+          "file": "nature/sea.png"
+        },
+        {
+          "id": "nature_tree",
+          "name": "大树",
+          "file": "nature/tree.png"
+        }
+      ]
+    },
+    {
+      "group_id": "space",
+      "group_name": "星空",
+      "icons": [
+        {
+          "id": "space_moon_new",
+          "name": "新月",
+          "file": "space/moon_new.png"
+        },
+        {
+          "id": "space_moon_first",
+          "name": "上弦月",
+          "file": "space/moon_first.png"
+        },
+        {
+          "id": "space_moon_full",
+          "name": "满月",
+          "file": "space/moon_full.png"
+        },
+        {
+          "id": "space_moon_last",
+          "name": "下弦月",
+          "file": "space/moon_last.png"
+        },
+        {
+          "id": "space_earth",
+          "name": "地球",
+          "file": "space/earth.png"
+        },
+        {
+          "id": "space_rocket",
+          "name": "火箭",
+          "file": "space/rocket.png"
+        }
+      ]
+    },
+    {
+      "group_id": "lab",
+      "group_name": "实验",
+      "icons": [
+        {
+          "id": "lab_beaker",
+          "name": "烧杯",
+          "file": "lab/beaker.png"
+        },
+        {
+          "id": "lab_flask",
+          "name": "烧瓶",
+          "file": "lab/flask.png"
+        },
+        {
+          "id": "lab_microscope",
+          "name": "显微镜",
+          "file": "lab/microscope.png"
+        },
+        {
+          "id": "lab_magnet",
+          "name": "磁铁",
+          "file": "lab/magnet.png"
+        },
+        {
+          "id": "lab_battery",
+          "name": "电池",
+          "file": "lab/battery.png"
+        },
+        {
+          "id": "lab_thermometer",
+          "name": "温度计",
+          "file": "lab/thermometer.png"
+        }
+      ]
+    }
+  ]
+}

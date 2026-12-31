@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "default_dark",
+  "name": "护眼深色",
+  "colors": {
+    "bg": "#12161C",
+    "card_normal": "#1E2530",
+    "card_text": "#F2F5F8",
+    "card_done": "#2C3542",
+    "card_done_text": "#9BA8B8",
+    "target_highlight": "#37C2B4",
+    "accent": "#5B8DEF"
+  },
+  "optional_images": [
+    "bg.png",
+    "card_normal.png",
+    "card_done.png",
+    "preview_thumb.png"
+  ]
+}

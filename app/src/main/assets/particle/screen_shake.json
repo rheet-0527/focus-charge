@@ -1,0 +1,9 @@
+{
+  "id": "screen_shake",
+  "config_ref": "shell",
+  "intensity_scale": 1.0,
+  "params": {
+    "shake_amplitude": 0.02,
+    "shake_duration_sec": 0.3
+  }
+}

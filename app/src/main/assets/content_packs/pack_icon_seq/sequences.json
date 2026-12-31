@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_icon_seq",
+  "updated_at": "2026-12-31",
+  "sequences": [
+    {
+      "id": "icon_life_plant_001",
+      "title": "植物生长顺序",
+      "subtitle": "看图标排顺序",
+      "difficulty": 2,
+      "item_type": "image",
+      "items": [
+        {
+          "text": "种子",
+          "image": "icon_lib/life/seed.png"
+        },
+        {
+          "text": "嫩芽",
+          "image": "icon_lib/life/sprout.png"
+        },
+        {
+          "text": "幼苗",
+          "image": "icon_lib/life/seedling.png"
+        },
+        {
+          "text": "花朵",
+          "image": "icon_lib/life/flower.png"
+        },
+        {
+          "text": "果实",
+          "image": "icon_lib/life/fruit.png"
+        }
+      ],
+      "hint": "植物从种子萌发，长出嫩芽、幼苗，成熟后开花结果。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "图标",
+        "自然"
+      ]
+    },
+    {
+      "id": "icon_life_butterfly_001",
+      "title": "蝴蝶的一生",
+      "subtitle": "看图标排顺序",
+      "difficulty": 2,
+      "item_type": "image",
+      "items": [
+        {
+          "text": "卵",
+          "image": "icon_lib/life/egg.png"
+        },
+        {
+          "text": "毛毛虫",
+          "image": "icon_lib/life/caterpillar.png"
+        },
+        {
+          "text": "蛹",
+          "image": "icon_lib/life/pupa.png"
+        },
+        {
+          "text": "蝴蝶",
+          "image": "icon_lib/life/butterfly.png"
+        }
+      ],
+      "hint": "完全变态发育：卵 → 毛毛虫（幼虫）→ 蛹 → 成虫。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "图标",
+        "生命"
+      ]
+    },
+    {
+      "id": "icon_nature_water_001",
+      "title": "水循环顺序",
+      "subtitle": "看图标排顺序",
+      "difficulty": 2,
+      "item_type": "image",
+      "items": [
+        {
+          "text": "太阳",
+          "image": "icon_lib/nature/sun.png"
+        },
+        {
+          "text": "云",
+          "image": "icon_lib/nature/cloud.png"
+        },
+        {
+          "text": "雨",
+          "image": "icon_lib/nature/rain.png"
+        },
+        {
+          "text": "河流",
+          "image": "icon_lib/nature/river.png"
+        },
+        {
+          "text": "大海",
+          "image": "icon_lib/nature/sea.png"
+        }
+      ],
+      "hint": "太阳照射使水分蒸发成云，凝结成雨落回陆地，经河流汇入大海。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "图标",
+        "自然"
+      ]
+    },
+    {
+      "id": "icon_space_moon_001",
+      "title": "月相变化顺序",
+      "subtitle": "看图标排顺序",
+      "difficulty": 3,
+      "item_type": "image",
+      "items": [
+        {
+          "text": "新月",
+          "image": "icon_lib/space/moon_new.png"
+        },
+        {
+          "text": "上弦月",
+          "image": "icon_lib/space/moon_first.png"
+        },
+        {
+          "text": "满月",
+          "image": "icon_lib/space/moon_full.png"
+        },
+        {
+          "text": "下弦月",
+          "image": "icon_lib/space/moon_last.png"
+        }
+      ],
+      "hint": "农历一个月内，月相由新月、上弦月、满月到下弦月依次变化。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "图标",
+        "星空"
+      ]
+    }
+  ]
+}

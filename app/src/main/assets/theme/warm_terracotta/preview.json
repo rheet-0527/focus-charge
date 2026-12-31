@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "warm_terracotta",
+  "name": "暖陶手作",
+  "colors": {
+    "bg": "#EFDCC2",
+    "bg_highlight": "#F8EDD9",
+    "bg_deep": "#E5CBA8",
+    "card_normal": "#FFF8EC",
+    "card_stroke": "#D8B994",
+    "shadow": "#8A5A32",
+    "card_text": "#3A2718",
+    "card_done": "#E8D3B6",
+    "card_done_text": "#7A6049",
+    "target_highlight": "#D96B38",
+    "accent": "#B8532A"
+  },
+  "optional_images": ["bg.png", "card_normal.png", "card_done.png", "preview_thumb.png"]
+}

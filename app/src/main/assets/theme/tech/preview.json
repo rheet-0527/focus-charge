@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "tech",
+  "name": "科技数据流",
+  "colors": {
+    "bg": "#0C1220",
+    "card_normal": "#172238",
+    "card_text": "#ECF2FF",
+    "card_done": "#22304C",
+    "card_done_text": "#9EAECB",
+    "target_highlight": "#6CE5C8",
+    "accent": "#7C6BFF"
+  },
+  "optional_images": [
+    "bg.png",
+    "card_normal.png",
+    "card_done.png",
+    "preview_thumb.png"
+  ]
+}

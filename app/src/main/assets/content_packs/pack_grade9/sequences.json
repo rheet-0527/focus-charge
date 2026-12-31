@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_grade9",
+  "updated_at": "2026-12-31",
+  "sequences": [
+    {
+      "id": "chem9_oxygen_prepare_001",
+      "title": "实验室制取氧气",
+      "subtitle": "按操作先后顺序点击",
+      "difficulty": 4,
+      "items": [
+        "检查气密性",
+        "装药品",
+        "固定装置",
+        "加热",
+        "收集气体",
+        "撤离导管",
+        "熄灭酒精灯"
+      ],
+      "hint": "先撤导管再熄灯，防止水倒吸炸裂试管。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "实验",
+        "流程",
+        "中考高频"
+      ],
+      "source": "人教版九年级化学 上册"
+    },
+    {
+      "id": "chem9_co2_prepare_001",
+      "title": "实验室制取二氧化碳",
+      "subtitle": "按操作先后顺序点击",
+      "difficulty": 3,
+      "items": [
+        "连接装置查漏",
+        "放入大理石",
+        "加入稀盐酸",
+        "向上排空气收集",
+        "燃着木条验满"
+      ],
+      "hint": "大理石与稀盐酸反应；二氧化碳密度比空气大，验满时木条放瓶口。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "化学",
+        "实验"
+      ]
+    },
+    {
+      "id": "chem9_solution_prepare_001",
+      "title": "配制一定溶质质量分数的溶液",
+      "subtitle": "按操作先后顺序点击",
+      "difficulty": 3,
+      "items": [
+        "计算所需溶质",
+        "称量固体质量",
+        "量取蒸馏水",
+        "搅拌溶解",
+        "装瓶贴标签"
+      ],
+      "hint": "步骤：计算 → 称量 → 量取 → 溶解 → 装瓶贴签。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "化学",
+        "实验"
+      ]
+    },
+    {
+      "id": "chem9_iron_smelt_001",
+      "title": "实验室一氧化碳炼铁",
+      "subtitle": "按操作先后顺序点击",
+      "difficulty": 4,
+      "items": [
+        "先通一氧化碳",
+        "排尽装置空气",
+        "点燃酒精喷灯",
+        "停止加热",
+        "持续通气至冷却"
+      ],
+      "hint": "先通气防爆炸，后停灯并继续通气，防止生成的铁重新被氧化。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "化学",
+        "实验"
+      ]
+    },
+    {
+      "id": "chem9_water_electro_001",
+      "title": "电解水实验步骤",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 3,
+      "items": [
+        "接通直流电源",
+        "观察两极气泡",
+        "正极检验氧气",
+        "负极检验氢气",
+        "记录体积比"
+      ],
+      "hint": "正氧负氢，氢二氧一，体积比约 2:1。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "化学",
+        "实验"
+      ]
+    },
+    {
+      "id": "chem9_neutralize_001",
+      "title": "酸碱中和反应实验",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 3,
+      "items": [
+        "取氢氧化钠溶液",
+        "滴加酚酞试液",
+        "逐滴加入稀盐酸",
+        "红色恰好褪去",
+        "蒸发结晶"
+      ],
+      "hint": "酚酞在碱性溶液中变红，红色褪去说明恰好完全中和。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "化学",
+        "实验"
+      ]
+    },
+    {
+      "id": "phy9_ohm_law_001",
+      "title": "伏安法测电阻步骤",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 4,
+      "items": [
+        "连接电路元件",
+        "开关置于断开",
+        "滑动变阻器调最大",
+        "闭合开关读数",
+        "移动滑片测三组",
+        "计算电阻平均值"
+      ],
+      "hint": "多次测量求平均值减小误差；连接时开关断开、滑片置于最大阻值。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "物理",
+        "实验"
+      ]
+    },
+    {
+      "id": "phy9_power_measure_001",
+      "title": "测小灯泡电功率步骤",
+      "subtitle": "按实验步骤点击",
+      "difficulty": 3,
+      "items": [
+        "按图连接电路",
+        "闭合开关调滑片",
+        "读电压表示数",
+        "读电流表示数",
+        "计算实际电功率"
+      ],
+      "hint": "P = UI；测额定功率时需要把电压调到额定电压。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "物理",
+        "实验"
+      ]
+    },
+    {
+      "id": "math9_quadratic_001",
+      "title": "公式法解一元二次方程",
+      "subtitle": "按解题步骤点击",
+      "difficulty": 3,
+      "items": [
+        "化为一般形式",
+        "找出系数大小",
+        "算判别式符号",
+        "代入求根公式",
+        "写出方程两根"
+      ],
+      "hint": "ax² + bx + c = 0，Δ = b² - 4ac；Δ < 0 时无实数根。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "数学"
+      ]
+    },
+    {
+      "id": "his9_modern_events_001",
+      "title": "近代侵华战争时间顺序",
+      "subtitle": "按时间先后顺序点击",
+      "difficulty": 3,
+      "items": [
+        "鸦片战争",
+        "第二次鸦片战争",
+        "甲午中日战争",
+        "八国联军侵华"
+      ],
+      "hint": "1840 年鸦片战争、1856 年第二次鸦片战争、1894 年甲午中日战争、1900 年八国联军侵华。",
+      "support_disturb": true,
+      "skin_tag": "lab",
+      "tags": [
+        "历史"
+      ]
+    }
+  ]
+}

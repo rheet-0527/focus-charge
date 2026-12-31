@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "texts": {
+    "btn_start": "开始训练",
+    "btn_reset": "重来",
+    "btn_hint": "提示",
+    "btn_record": "记录",
+    "btn_setting": "设置",
+    "preview_prefix": "记住顺序：",
+    "result_3star": "专注力超强，无视干扰！",
+    "result_2star": "节奏稳定，继续保持",
+    "result_1star": "别着急，慢慢找目标",
+    "rest_reminder": "已经练了 5 分钟，休息一下眼睛吧"
+  },
+  "layout": {
+    "top_bar_ratio": 0.12,
+    "board_area_ratio": 0.65,
+    "bottom_bar_ratio": 0.23,
+    "card_gap_dp": 8,
+    "card_corner_dp": 10,
+    "card_font_size_dp": { "small": 14, "normal": 18, "large": 22 }
+  },
+  "shape": {
+    "style": "organic",
+    "warp_ratio": 0.13,
+    "min_vertices": 7,
+    "max_vertices": 9,
+    "stroke_dp": 1.5,
+    "shadow_dp": 3,
+    "backdrop_blobs": 5
+  },
+  "disturb_colors": {
+    "smoke": "#A88B6D",
+    "shell": "#C85A32",
+    "flash": "#FFE0A3",
+    "drift": "#D2A876"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "explosion_flash",
+  "config_ref": "flash",
+  "intensity_scale": 1.0,
+  "params": {
+    "alpha": 0.15,
+    "duration_sec": 0.2
+  }
+}

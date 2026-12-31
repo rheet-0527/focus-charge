@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_chinese",
+  "updated_at": "2026-12-30",
+  "sequences": [
+    {
+      "id": "cn_poem_jingyesi_001",
+      "title": "静夜思",
+      "subtitle": "按诗句顺序点击",
+      "difficulty": 2,
+      "item_type": "text",
+      "items": [
+        "床前明月光",
+        "疑是地上霜",
+        "举头望明月",
+        "低头思故乡"
+      ],
+      "hint": "李白借月抒写思乡之情，全诗押 ang 韵",
+      "support_disturb": true,
+      "skin_tag": "ink",
+      "tags": [
+        "古诗",
+        "小学必背"
+      ]
+    },
+    {
+      "id": "cn_poem_chunxiao_001",
+      "title": "春晓",
+      "subtitle": "按诗句顺序点击",
+      "difficulty": 2,
+      "item_type": "text",
+      "items": [
+        "春眠不觉晓",
+        "处处闻啼鸟",
+        "夜来风雨声",
+        "花落知多少"
+      ],
+      "hint": "孟浩然写春日清晨的所见所闻，语言浅白而意境清新",
+      "support_disturb": true,
+      "skin_tag": "ink",
+      "tags": [
+        "古诗",
+        "小学必背"
+      ]
+    },
+    {
+      "id": "cn_poem_dengguequelou_001",
+      "title": "登鹳雀楼",
+      "subtitle": "按诗句顺序点击",
+      "difficulty": 2,
+      "item_type": "text",
+      "items": [
+        "白日依山尽",
+        "黄河入海流",
+        "欲穷千里目",
+        "更上一层楼"
+      ],
+      "hint": "王之涣登楼远眺，后两句常用来鼓励不断进取",
+      "support_disturb": true,
+      "skin_tag": "ink",
+      "tags": [
+        "古诗",
+        "小学必背"
+      ]
+    }
+  ]
+}

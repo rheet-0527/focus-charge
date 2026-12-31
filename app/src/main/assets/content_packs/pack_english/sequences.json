@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_english",
+  "updated_at": "2026-12-31",
+  "sequences": [
+    {
+      "id": "en_daily_routine_001",
+      "title": "My Morning",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 2,
+      "items": [
+        "I get up",
+        "at seven o'clock",
+        "and brush my teeth",
+        "before breakfast"
+      ],
+      "hint": "一般现在时描述日常作息：主语 + 动词 + 时间状语。get up 起床，brush teeth 刷牙。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "日常"
+      ]
+    },
+    {
+      "id": "en_school_library_001",
+      "title": "In the Library",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 2,
+      "items": [
+        "We go to the library",
+        "after lunch",
+        "to borrow some books",
+        "about science"
+      ],
+      "hint": "go to + 地点表示去某处；不定式 to borrow 表目的。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "校园"
+      ]
+    },
+    {
+      "id": "en_weekend_park_001",
+      "title": "Weekend in the Park",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 2,
+      "items": [
+        "On Sunday morning",
+        "my family",
+        "often walks in the park",
+        "near our home"
+      ],
+      "hint": "时间状语放句首；my family 视为单数，动词用 walks。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "周末"
+      ]
+    },
+    {
+      "id": "en_seasons_order_001",
+      "title": "Four Seasons",
+      "subtitle": "按季节先后顺序排序",
+      "difficulty": 3,
+      "items": [
+        "Spring comes first",
+        "then warm summer arrives",
+        "followed by cool autumn",
+        "and cold winter ends the year"
+      ],
+      "hint": "用 first / then / followed by 表示四季的先后顺序。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "自然"
+      ]
+    },
+    {
+      "id": "en_healthy_habits_001",
+      "title": "Healthy Habits",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 3,
+      "items": [
+        "To keep healthy",
+        "we should eat more vegetables",
+        "drink enough water",
+        "and exercise every day"
+      ],
+      "hint": "To keep healthy 表目的；should 后接动词原形，并列动词共用 should。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "健康"
+      ]
+    },
+    {
+      "id": "en_asking_way_001",
+      "title": "Asking the Way",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 2,
+      "items": [
+        "Excuse me",
+        "could you tell me",
+        "how to get to",
+        "the train station"
+      ],
+      "hint": "Could you tell me + 疑问词 + 不定式，是问路时的礼貌句式。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "交际"
+      ]
+    },
+    {
+      "id": "en_protect_earth_001",
+      "title": "Protect the Earth",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 3,
+      "items": [
+        "We should sort the rubbish",
+        "turn off the lights",
+        "save water in daily life",
+        "and plant more trees"
+      ],
+      "hint": "并列内容共用主语和情态动词 should，后接动词原形。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "环保"
+      ]
+    },
+    {
+      "id": "en_story_book_001",
+      "title": "A Story Book",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 3,
+      "items": [
+        "Yesterday evening",
+        "I finished a story book",
+        "which was written by",
+        "a famous writer"
+      ],
+      "hint": "一般过去时 + which 引导的定语从句修饰 story book。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "阅读"
+      ]
+    },
+    {
+      "id": "en_dream_job_001",
+      "title": "Dream Job",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 2,
+      "items": [
+        "When I grow up",
+        "I want to be",
+        "a computer engineer",
+        "and build helpful robots"
+      ],
+      "hint": "When 引导时间状语从句；want to be + 职业名称。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "梦想"
+      ]
+    },
+    {
+      "id": "en_mid_autumn_001",
+      "title": "Mid-Autumn Festival",
+      "subtitle": "把打乱的短语排成通顺的句子",
+      "difficulty": 3,
+      "items": [
+        "During the Mid-Autumn Festival",
+        "families get together",
+        "eat mooncakes",
+        "and enjoy the full moon"
+      ],
+      "hint": "During 表时间；并列谓语 get together / eat / enjoy 共用主语 families。",
+      "support_disturb": true,
+      "skin_tag": "warm_terracotta",
+      "tags": [
+        "英语",
+        "节日"
+      ]
+    }
+  ]
+}
