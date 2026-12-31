@@ -1039,7 +1039,7 @@ def flow_release(args) -> int:
     tap_and_expect("设置", "体验反馈")
     tap_text("检查更新", scroll=True)
     expect_text("已是最新版本", timeout=25.0)
-    expect_text(f"当前版本 v{APP_VERSION}")
+    expect_text(f"当前版本 v{APP_VERSION}，已是最新。")
     screenshot("p10_release_update.png")
     tap_and_expect("知道了", "检查更新")
     print(f"[PASS] release 检查更新：真实 GitHub 清单 → 已是最新版本 v{APP_VERSION}，知道了关闭浮层")
@@ -1075,6 +1075,17 @@ def app_is_foreground() -> bool:
         if ("ResumedActivity" in line or "mFocusedApp" in line) and PKG in line:
             return True
     return False
+
+
+def clean_installer_task() -> None:
+    """清掉系统安装器的残留任务。
+
+    MuMu（OPPO Android 15 底包）的安装器被定制过：如果上次安装界面（InstallSuccess）还留在后台，
+    新的 ACTION_VIEW 安装 intent 会被投递到那个旧任务并立即返回（START_DELIVERED_TO_TOP），
+    系统不会真正开始安装，表现为「已安装应用」弹窗但版本号不变。所以每次调起安装器前和安装后都要清。
+    """
+    adb("shell", "am", "force-stop", "com.android.packageinstaller")
+    time.sleep(0.4)
 
 
 def complete_system_install(expected_version: str, timeout: float = 120.0) -> None:
@@ -1240,6 +1251,7 @@ def flow_update(args) -> int:
     new_code, new_ver = APP_VERSION_CODE, APP_VERSION
     try:
         # 1. 装旧版并清数据；用不可达地址启动（不触发真实检查），热身一局留下存档
+        clean_installer_task()
         adb("shell", "am", "force-stop", PKG)
         if package_version()[0] >= 0:
             adb("uninstall", PKG)
@@ -1260,8 +1272,8 @@ def flow_update(args) -> int:
             notes=f"{new_ver} 测试更新：\n1. 在线升级通道验证\n2. 修复若干问题",
         )
         _launch_update_app(manifest_url)
-        expect_text("开始训练", timeout=15.0)
-        expect_text(f"发现新版本 v{new_ver}", timeout=12.0)
+        # 浮层会盖住首页（底层文案不在无障碍树里），直接等「发现新版本」
+        expect_text(f"发现新版本 v{new_ver}", timeout=15.0)
         expect_text("立即更新")
         expect_text("稍后")
         log = debug_log()
@@ -1288,12 +1300,14 @@ def flow_update(args) -> int:
         print("[PASS] 下载并校验 SHA-256：未授权先跳系统授权页，返回后自动变为「立即安装」")
 
         # 4. 调起系统安装器并确认 → 升级到 v{new_ver}，存档原样保留
+        clean_installer_task()
         clear_log()
         tap_text("立即安装")
         complete_system_install(new_ver, timeout=150.0)
         time.sleep(1.2)
         assert "FC_UPDATE install launched" in debug_log(), "未记录调起系统安装器日志"
         assert package_version() == (new_code, new_ver), f"升级后版本异常: {package_version()}"
+        clean_installer_task()
         adb("shell", "am", "force-stop", PKG)
         adb("logcat", "-c")
         adb("shell", "am", "start", "-n", ACTIVITY, "--es", "fc_update_url", dead_url)
@@ -1308,9 +1322,17 @@ def flow_update(args) -> int:
         print(f"[PASS] 系统安装器确认安装 → 升级到 v{new_ver}，首页显示新版本且存档完全一致")
 
         # 5. 手动检查更新（更新服务给 v1.9.9）：下载 → 授权门 → 返回可安装 → 稍后关闭
+        # 注意：改 REQUEST_INSTALL_PACKAGES 的 appop 会被系统杀掉进程（ActivityManager: ... changed），
+        # 所以必须先 force-stop 再改权限，然后冷启动（步骤 2 已写入 6 小时节流时间，静默检查不会再弹）。
         future_code, future_name = new_code + 1, "1.9.9"
         server.set_manifest(future_code, future_name)
+        adb("shell", "am", "force-stop", PKG)
         set_install_permission(False)
+        time.sleep(0.6)
+        adb("logcat", "-c")
+        adb("shell", "am", "start", "-n", ACTIVITY, "--es", "fc_update_url", manifest_url)
+        time.sleep(2.8)
+        expect_text("开始训练", timeout=15.0)
         tap_and_expect("设置", "体验反馈")
         tap_text("检查更新", scroll=True)
         expect_text(f"发现新版本 v{future_name}", timeout=12.0)
@@ -1356,7 +1378,7 @@ def flow_update(args) -> int:
         server.set_manifest(new_code, new_ver)
         tap_text("检查更新", scroll=True)
         expect_text("已是最新版本", timeout=12.0)
-        expect_text(f"当前版本 v{new_ver}")
+        expect_text(f"当前版本 v{new_ver}，已是最新。")
         screenshot("p10_update_uptodate.png")
         tap_and_expect("知道了", "检查更新")
         print(f"[PASS] 检查更新：服务端为 v{new_ver} 时显示「已是最新版本 / 当前版本 v{new_ver}」")
@@ -1364,8 +1386,7 @@ def flow_update(args) -> int:
         # 9. 稍后 + 6 小时节流：清数据后首次静默弹出 → 稍后 → 再冷启动不再弹；手动检查不受节流/跳过影响
         server.set_manifest(future_code, future_name)
         _launch_update_app(manifest_url, clear_data=True)
-        expect_text("开始训练", timeout=15.0)
-        expect_text(f"发现新版本 v{future_name}", timeout=12.0)
+        expect_text(f"发现新版本 v{future_name}", timeout=15.0)
         tap_and_expect("稍后", "开始训练")
         _launch_update_app(manifest_url)
         expect_text("开始训练", timeout=15.0)
@@ -1395,6 +1416,7 @@ def flow_upgrade(args) -> int:
     if new_ver == OLD_VERSION:
         raise RuntimeError(f"当前源码版本仍为 {OLD_VERSION}，不能作为升级目标")
     # 1. 卸载现装包 → 装旧版 release → 清数据 → 冷启动
+    clean_installer_task()
     adb("shell", "am", "force-stop", PKG)
     adb("uninstall", PKG)
     install_apk(old_apk)
@@ -1418,9 +1440,11 @@ def flow_upgrade(args) -> int:
     tap_text("立即更新")
     expect_text("安装包已就绪", timeout=60.0)
     screenshot("p10_upgrade_ready.png")
+    clean_installer_task()
     tap_text("立即安装")
     complete_system_install(new_ver, timeout=180.0)
     time.sleep(1.5)
+    clean_installer_task()
     # 4. 新版本启动：版本号更新、最近训练仍在、再检查为已是最新
     adb("shell", "am", "force-stop", PKG)
     adb("logcat", "-c")
@@ -1434,7 +1458,7 @@ def flow_upgrade(args) -> int:
     tap_and_expect("设置", "体验反馈")
     tap_text("检查更新", scroll=True)
     expect_text("已是最新版本", timeout=20.0)
-    expect_text(f"当前版本 v{new_ver}")
+    expect_text(f"当前版本 v{new_ver}，已是最新。")
     tap_and_expect("知道了", "检查更新")
     crash = adb("logcat", "-d", "-t", "800")
     assert "FATAL EXCEPTION" not in crash, "release 升级流程出现 FATAL 崩溃"
