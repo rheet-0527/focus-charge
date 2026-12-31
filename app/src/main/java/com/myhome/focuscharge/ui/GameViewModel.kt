@@ -16,6 +16,7 @@ import com.myhome.focuscharge.core.GamePhase
 import com.myhome.focuscharge.core.GameSnapshot
 import com.myhome.focuscharge.core.NumberGenerator
 import com.myhome.focuscharge.core.RestReminder
+import com.myhome.focuscharge.core.RestReminderStyle
 import com.myhome.focuscharge.core.RunOutcome
 import com.myhome.focuscharge.core.SequenceRoundBuilder
 import com.myhome.focuscharge.core.UnlockEvaluator
@@ -155,9 +156,10 @@ class GameViewModel(
     private val _newAchievements = MutableStateFlow<List<AchievementDef>>(emptyList())
     val newAchievements: StateFlow<List<AchievementDef>> = _newAchievements.asStateFlow()
 
-    /** P7：休息提醒浮层文案；null 表示未触发或已关闭。 */
-    private val _restReminder = MutableStateFlow<String?>(null)
-    val restReminder: StateFlow<String?> = _restReminder.asStateFlow()
+    /** P7/P12：休息提醒浮层文案与本次造型；null 表示未触发或已关闭。 */
+    private val _restReminder = MutableStateFlow<RestReminderUi?>(null)
+    val restReminder: StateFlow<RestReminderUi?> = _restReminder.asStateFlow()
+    private var restReminderCount = 0
 
     /** P10：在线升级。更新地址来自 app_config.update_manifest_url（debug 端到端可用 fc_update_url 覆盖）。 */
     private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -334,9 +336,13 @@ class GameViewModel(
             next.phase == GamePhase.COUNTDOWN ||
             next.phase == GamePhase.PLAYING
         if (restTracker.tick(clock.nowMillis().toDouble(), active)) {
-            _restReminder.value = restReminderText
+            val style = RestReminderStyle.forIndex(restReminderCount++)
+            _restReminder.value = RestReminderUi(message = restReminderText, style = style)
             if (BuildConfig.DEBUG) {
-                Log.d("FocusChargeE2E", "FC_REST sec=${"%.1f".format(restTracker.elapsedSec)} triggered")
+                Log.d(
+                    "FocusChargeE2E",
+                    "FC_REST sec=${"%.1f".format(restTracker.elapsedSec)} triggered style=${style.name}",
+                )
             }
         }
         dispatchFeedback(next.lastEvent)

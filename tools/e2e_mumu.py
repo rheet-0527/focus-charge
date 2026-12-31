@@ -744,7 +744,7 @@ def flow_full(args) -> int:
     expect_text("已经练了 5 分钟，休息一下眼睛吧", timeout=20.0)
     assert "FC_REST" in debug_log(), "休息提醒未打点 FC_REST"
     screenshot("p7_rest.png")
-    tap_text("知道了")
+    tap_text("知道了", scroll=False, timeout=15.0)
     time.sleep(0.4)
     assert locate("休息一下", timeout=1.5, scroll=False) is None, "点「知道了」后提醒浮层未关闭"
     time.sleep(2.6)
@@ -1471,6 +1471,47 @@ def flow_upgrade(args) -> int:
     return 0
 
 
+def flow_rest(args) -> int:
+    """P12：休息提醒造型轮换——同一进程连续开局 4 次，依次弹出 圆形 / 花瓣 / 六边形 / 卵石。"""
+    install_apk(APK)
+    adb("shell", "pm", "clear", PKG)
+    adb("shell", "am", "force-stop", PKG)
+    clear_log()
+    adb("shell", "am", "start", "-n", ACTIVITY, "--ei", "fc_rest_sec", "4")
+    time.sleep(2.2)
+    expect_text("开始训练")
+    tap_and_expect("开始训练", "选择训练内容包")
+    rounds = [
+        ("CIRCLE", "p12_rest_circle.png"),
+        ("BLOSSOM", "p12_rest_blossom.png"),
+        ("HEX", "p12_rest_hex.png"),
+        ("PEBBLE", "p12_rest_pebble.png"),
+    ]
+    for index, (style, shot) in enumerate(rounds):
+        tap_and_expect("数字冲锋", "返回选包")
+        clear_log()
+        tap_text("热身")
+        wait_log_contains(f"style={style}", timeout=20.0)
+        expect_text("休息一下", timeout=40.0)
+        expect_text("已经练了 5 分钟，休息一下眼睛吧", timeout=20.0)
+        log = debug_log()
+        assert f"FC_REST" in log and f"style={style}" in log, f"第 {index + 1} 次造型不是 {style}: {log[-200:]}"
+        time.sleep(0.3)
+        screenshot(shot)
+        # 浮层始终居中：不滚动（scroll=True 会在 60Hz 对局里连续滑动并拖慢定位）
+        tap_text("知道了", scroll=False, timeout=15.0)
+        time.sleep(0.4)
+        assert locate("休息一下", timeout=1.5, scroll=False) is None, "点「知道了」后提醒浮层未关闭"
+        assert debug_log().count("FC_REST") == 1, "同一局休息提醒重复触发"
+        tap_and_expect("退出", "返回选包")
+        print(f"[PASS] 休息提醒第 {index + 1} 次造型 {style}（{shot}）")
+    adb("shell", "am", "force-stop", PKG)
+    crash_log = adb("logcat", "-d", "-t", "400")
+    assert "FATAL EXCEPTION" not in crash_log, "休息提醒轮换期间出现 FATAL 崩溃"
+    print("[PASS] 休息提醒四种造型按次轮换：圆形 → 花瓣 → 六边形 → 卵石，知道了关闭且每局只弹一次")
+    return 0
+
+
 def flow_single(args) -> int:
     base = launch_fresh()
     pack_name = args.pack_name or PACK_NAMES.get(args.pack, args.pack)
@@ -1554,9 +1595,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="MuMu 端到端验证（全流程 / 单局 / release 实跑 / P10 在线升级）")
     parser.add_argument(
         "--flow",
-        choices=["full", "single", "release", "update", "upgrade"],
+        choices=["full", "single", "release", "update", "upgrade", "rest"],
         default="full",
-        help="full=完整闭环（默认），single=单局回归，release=release 包实跑，update=debug 在线升级全链路，upgrade=release 跨版本在线升级",
+        help="full=完整闭环（默认），single=单局回归，release=release 包实跑，update=debug 在线升级全链路，upgrade=release 跨版本在线升级，rest=P12 休息提醒四种造型轮换",
     )
     parser.add_argument("--pack", default="pack_number", help="single: 内容包 id，默认 pack_number")
     parser.add_argument("--pack-name", default="", help="single: 选包页展示的包名，默认按 id 推导")
@@ -1572,7 +1613,7 @@ def main() -> int:
     if args.flow == "release":
         if not RELEASE_APK.is_file():
             raise FileNotFoundError(f"缺少 release APK：{RELEASE_APK}（先跑 gradle assembleRelease）")
-    elif args.flow in ("full", "single") and not APK.is_file():
+    elif args.flow in ("full", "single", "rest") and not APK.is_file():
         raise FileNotFoundError(f"缺少 APK：{APK}（先跑 gradle assembleDebug）")
 
     started_by_me = ensure_emulator()[1]
@@ -1596,6 +1637,8 @@ def main() -> int:
             return flow_update(args)
         if args.flow == "upgrade":
             return flow_upgrade(args)
+        if args.flow == "rest":
+            return flow_rest(args)
         return flow_single(args)
     finally:
         adb("shell", "settings", "put", "system", "accelerometer_rotation", prev_rotation)

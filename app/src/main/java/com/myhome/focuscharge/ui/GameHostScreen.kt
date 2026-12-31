@@ -117,8 +117,13 @@ fun GameHostScreen(
         // 独立 PassThrough 粒子层：不抢点击、不改命中坐标；自行订阅干扰帧，每帧只重绘本层
         DisturbOverlay(vm = vm, cellCenters = cellCenters, palette = palette, cellSizePx = cellSizePx)
         // P7：休息提醒浮层（非对局内常驻，点「知道了」或退出对局关闭）
-        restReminder?.let { message ->
-            RestReminderOverlay(message = message, palette = palette, onDismiss = { vm.dismissRestReminder() })
+        restReminder?.let { reminder ->
+            RestReminderOverlay(
+                message = reminder.message,
+                palette = palette,
+                style = reminder.style,
+                onDismiss = { vm.dismissRestReminder() },
+            )
         }
         // P10：在线升级浮层（只在非对局状态显示，开始对局时自动隐藏、回到空闲再出现）
         if (phase == GamePhase.IDLE) {
