@@ -130,6 +130,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     published_at = args.published_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     manifest = build_manifest(root, apk, notes, published_at=published_at)
+    # 提醒：<=1.1.5 的旧客户端在清单 notes 过长时会因更新浮层溢出而闪退（v1.1.7 已修复），
+    # 线上清单的 notes 应保持简短，完整说明放 GitHub Release 正文 / release-notes-*.txt。
+    note_lines = len([ln for ln in manifest["notes"].splitlines() if ln.strip()])
+    if note_lines > 3 or len(manifest["notes"]) > 120:
+        print(
+            f"[WARN] 清单 notes 较长（{note_lines} 行 / {len(manifest['notes'])} 字）："
+            "旧版客户端（<=1.1.5）可能因更新浮层溢出而闪退，建议 <=3 行且 <=120 字",
+            file=sys.stderr,
+        )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(
