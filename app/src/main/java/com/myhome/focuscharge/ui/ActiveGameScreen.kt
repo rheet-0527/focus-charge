@@ -435,12 +435,13 @@ private fun BoardGrid(
 private const val MORPH_DURATION_MS = 620
 
 /**
- * P13：不规则多边形拼圆的棋盘。用有机 Voronoi 把数字块分割成一个完整圆，
- * 每块大小不一、边缘弯曲、紧密无缝；数字放在每块形心。
+ * P18：等面积六边形蜂窝拼圆的棋盘。每块都是全等正六边形，按同心环均匀拼成圆形轮廓，
+ * 大小完全一致、边缘无碎块；数字放在每块形心，块间留统一细缝。
  *
- * P15：棋盘首次出现时先以规整方阵呈现，再在 [MORPH_DURATION_MS] 内聚拢成拼圆
+ * P15：棋盘首次出现时先以规整方阵呈现，再在 [MORPH_DURATION_MS] 内聚拢成蜂窝拼圆
  * （中心从方阵格中心移到形心、每个顶点从正方形边界半径过渡到多边形半径）；
- * 点击命中按「点落在哪块多边形内」统一判定（[VoronoiHitTest]），上报坐标仍是形心。
+ * 点击命中按「点落在哪块多边形内」统一判定（[VoronoiHitTest]），缝隙与外圈圆弧
+ * 退化到最近形心，上报坐标仍是形心。
  */
 @Composable
 private fun VoronoiBoardGrid(
@@ -495,17 +496,18 @@ private fun VoronoiBoardGrid(
                             voronoi.cells,
                             offset.x / density,
                             offset.y / density,
+                            maxDistance = diameterDp * 0.16f,
                         )
                         val card = u.board.getOrNull(index) ?: return@detectTapGestures
                         if (card.id !in u.occupied) currentCallbacks.onCardClick(card.id)
                     }
                 },
         ) {
-            // 圆形底衬（随过渡淡入）
+            // 柔和圆形底晕：藏在蜂窝簇后方，衬托整体圆形感而不再露出空 crescent
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
-                    color = palette.cardDone.copy(alpha = 0.22f * progress),
-                    radius = size.minDimension / 2f,
+                    color = palette.cardDone.copy(alpha = 0.12f * progress),
+                    radius = size.minDimension * 0.40f,
                     center = center,
                 )
             }
@@ -545,9 +547,9 @@ private fun VoronoiBoardGrid(
                 val at = VoronoiMorph.center(polar, from, progress)
                 val done = card.id in ui.occupied
                 val foreground = if (done) palette.cardDoneText else palette.cardText
-                val hotSize = (diameterDp * 0.42f).coerceAtLeast(34f)
-                // 学习类长文本：按所在多边形内切圆大小收敛字号，避免文字溢出到相邻块
+                // 块内文本框限制在多边形内切圆内，长文本/图标不越界串到相邻块
                 val cellSizeDp = remember(cell) { voronoiCellSizeDp(cell) }
+                val hotSize = cellSizeDp.coerceAtLeast(34f)
                 val icon = rememberAssetBitmap(card.imagePath)
                 Box(
                     modifier = Modifier

@@ -87,8 +87,15 @@ def run(cmd: list[str], timeout: int = 90) -> str:
     return proc.stdout or ""
 
 
+ADB_TARGET: str | None = None
+
+
 def adb(*args: str, timeout: int = 90) -> str:
-    return run([str(ADB), *args], timeout=timeout)
+    cmd = [str(ADB)]
+    # 本机可能同时存在其它 adb 设备/emulator-5554；显式绑定 MuMu 端口，避免 "more than one device"
+    if ADB_TARGET and args and args[0] not in ("connect", "devices", "start-server", "kill-server"):
+        cmd += ["-s", ADB_TARGET]
+    return run([*cmd, *args], timeout=timeout)
 
 
 # ---------------------------------------------------------------- device / app
@@ -109,6 +116,8 @@ def ensure_emulator() -> tuple[int, bool]:
         else:
             raise RuntimeError("MuMu 模拟器启动超时")
     port = int(info.get("adb_port", 16384))
+    global ADB_TARGET
+    ADB_TARGET = f"127.0.0.1:{port}"
     deadline = time.time() + 120
     while time.time() < deadline:
         adb("connect", f"127.0.0.1:{port}")

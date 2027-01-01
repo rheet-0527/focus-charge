@@ -1,25 +1,33 @@
 package com.myhome.focuscharge.core
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
- * P14：不规则多边形拼圆的棋盘分割。把 N 个数字块用「有机 Voronoi」分割成一个
- * 完整的圆形——每块大小不一、边缘弯曲、紧密无缝（贴合的碎纸片 / 马赛克感），
- * 数字放在每块的形心。纯 Kotlin，确定性（种子可复现），JVM 可单测。
+ * P18：等面积六边形蜂窝拼圆棋盘。把 N 个数字块排成「正六边形晶格」的紧凑圆润簇：
+ * 在若干晶格原点偏移与旋转角中挑出轮廓最圆的 N 格，再整体等比缩放进圆形画布，
+ * 块间留统一细缝，最后按种子做整体旋转。
  *
- * 点击判定不依赖几何（只认卡片 id + 中心坐标），因此这里的多边形只负责「画」。
+ * 与 P14 的泊松盘随机 Voronoi 相比：
+ * - 每一块都是**全等的正六边形**（面积比 1.00，内切圆半径完全相同），不存在碎边小块、
+ *   细长条或尖角块，边缘块和中心块一样大、一样好点；
+ * - 块间用统一的细缝（[GAP_RATIO] × 直径）分隔，缝隙落在 [VoronoiHitTest] 的最近形心
+ *   兜底范围内，不会误触相邻块；
+ * - 确定性几何：相同 n / diameter / seed 得到完全相同的拼圆。纯 Kotlin，JVM 可单测。
  */
-
-/** 一块分割区域：形心（放数字） + 多边形顶点（相对圆形包围盒左上角，dp）。 */
 data class VoronoiCell(
     val index: Int,
     val centroid: Pair<Float, Float>,
     val polygon: List<Pair<Float, Float>>,
 )
 
-/** 圆内撒点 + 网格 Voronoi 分割的结果。 */
+/** 圆内蜂窝分割的结果：每块多边形坐标相对圆形包围盒左上角，单位 dp。 */
 data class VoronoiBoard(
     val cells: List<VoronoiCell>,
     val diameter: Float,
@@ -27,11 +35,21 @@ data class VoronoiBoard(
 
 object VoronoiGeometry {
 
+    private const val HEX_SIDES = 6
+    private const val CIRCLE_SIDES = 72
+    private const val RAYS = 36
+    /** 蜂窝簇占圆直径的比例，留出均匀外边距。 */
+    private const val CLUSTER_FILL = 0.97f
+    /** 统一细缝占圆直径的比例。 */
+    private const val GAP_RATIO = 0.008f
+    private val SQRT3: Float = sqrt(3f)
+
     /**
-     * 在直径 diameter 的圆内生成 n 个有机分割块。
-     * @param seed 确定性种子；同一 seed 生成相同分割。
-     * @param gridStep 采样网格步长（越小越精细、边界越平滑，但更慢）；默认按直径自适应。
+     * 在直径 diameter 的圆内生成 n 个等面积蜂窝块。
+     * @param seed 确定性种子；控制蜂窝整体旋转角，不影响均匀性。
+     * @param gridStep 兼容旧调用签名；等面积晶格不再需要网格采样。
      */
+    @Suppress("UNUSED_PARAMETER")
     fun partition(n: Int, diameter: Float, seed: Int = 42, gridStep: Float? = null): VoronoiBoard {
         require(n >= 1) { "块数必须为正" }
         require(diameter > 0f) { "直径必须为正" }
@@ -39,174 +57,136 @@ object VoronoiGeometry {
         val cx = r
         val cy = r
 
-        // 1) 泊松盘采样（Bridson 算法）撒点：点之间最小间距 r，分布均匀、无簇拥，
-        //    使 Voronoi 单元大小更均匀（避免中心大、边缘碎）。全部落在圆内。
-        val rng = DeterministicRng(seed)
-        val radius = (diameter / kotlin.math.sqrt(n.toFloat())) * 0.62f // 泊松盘最小间距
-        val seeds = bridsonPoissonDisk(n, cx, cy, r, radius, rng)
-        // 若采样未能填满 n 个（极端情况），用均匀圆内撒点补足
-        while (seeds.size < n) {
-            val ang = rng.nextFloat() * 2f * kotlin.math.PI.toFloat()
-            val rad = r * kotlin.math.sqrt(rng.nextFloat())
-            seeds.add((cx + rad * kotlin.math.cos(ang)) to (cy + rad * kotlin.math.sin(ang)))
-        }
-        // 只取前 n 个（泊松盘可能多采，也可能少，这里保证恰好 n）
-        while (seeds.size > n) seeds.removeAt(seeds.size - 1)
-
-        // 2) 网格采样：每个采样点（在圆内）归属最近种子
-        val step = (gridStep ?: (diameter / 96f)).coerceAtLeast(diameter / 256f)
-        val cols = (diameter / step).toInt().coerceIn(2, 192)
-        val rows = cols
-        val cellW = diameter / cols
-        val cellH = diameter / rows
-        // assign[r][c] = 种子下标
-        val assign = Array(rows) { IntArray(cols) }
-        // 采样点坐标
-        for (gr in 0 until rows) {
-            for (gc in 0 until cols) {
-                val sx = gc * cellW + cellW / 2f
-                val sy = gr * cellH + cellH / 2f
-                // 圆外点标记 -1
-                if (hypot((sx - cx).toDouble(), (sy - cy).toDouble()) > r) {
-                    assign[gr][gc] = -1
-                    continue
-                }
-                var best = 0
-                var bd = Float.MAX_VALUE
-                for (si in seeds.indices) {
-                    val d = hypot((sx - seeds[si].first).toDouble(), (sy - seeds[si].second).toDouble()).toFloat()
-                    if (d < bd) { bd = d; best = si }
-                }
-                assign[gr][gc] = best
+        // 单块退化为完整圆，保持历史契约
+        if (n == 1) {
+            val pts = (0 until CIRCLE_SIDES).map { k ->
+                val a = 2f * PI.toFloat() * k / CIRCLE_SIDES
+                (cx + r * cos(a)) to (cy + r * sin(a))
             }
+            return VoronoiBoard(listOf(VoronoiCell(0, cx to cy, pts)), diameter)
         }
 
-        // 3) 聚合每块：形心 = 采样点均值；边界 = 属于该块、且与异类/圆外相邻的采样点的凸包
-        val cells = (0 until n).map { si ->
-            val pts = ArrayList<Pair<Float, Float>>()
-            var sumX = 0f
-            var sumY = 0f
-            var cnt = 0
-            for (gr in 0 until rows) for (gc in 0 until cols) {
-                if (assign[gr][gc] == si) {
-                    val sx = gc * cellW + cellW / 2f
-                    val sy = gr * cellH + cellH / 2f
-                    sumX += sx; sumY += sy; cnt++
-                    // 边界点：四邻域有异类或圆外
-                    val isBoundary = (gr == 0 || assign[gr - 1][gc] != si) ||
-                        (gr == rows - 1 || assign[gr + 1][gc] != si) ||
-                        (gc == 0 || assign[gr][gc - 1] != si) ||
-                        (gc == cols - 1 || assign[gr][gc + 1] != si)
-                    if (isBoundary) pts.add(sx to sy)
-                }
+        // 1) 挑出轮廓最圆润的 n 个晶格中心（等面积全等六边形）
+        val centers = bestHexPatch(n, seed)
+        val rawPolys = centers.map { (x, y) -> hexVertices(x, y) }
+
+        // 2) 以蜂窝簇外接矩形中心为基准居中
+        val xs = rawPolys.flatMap { poly -> poly.map { it.first } }
+        val ys = rawPolys.flatMap { poly -> poly.map { it.second } }
+        val ox = (xs.min() + xs.max()) / 2f
+        val oy = (ys.min() + ys.max()) / 2f
+        val normCenters = centers.map { (x, y) -> (x - ox) to (y - oy) }
+        val normPolys = rawPolys.map { poly -> poly.map { (x, y) -> (x - ox) to (y - oy) } }
+        val maxR = normPolys.maxOf { poly ->
+            poly.maxOf { (x, y) -> hypot(x.toDouble(), y.toDouble()) }
+        }.toFloat()
+        val scale = (r * CLUSTER_FILL) / maxR
+
+        // 3) 统一内缩形成细缝：归一化正六边形内切半径 = 0.5，缩放后 = 0.5 * scale
+        val inradius = 0.5f * scale
+        val gap = diameter * GAP_RATIO
+        val inset = (1f - gap / (2f * inradius)).coerceIn(0.6f, 1f)
+        val cells = normCenters.indices.map { i ->
+            val (mx, my) = normCenters[i]
+            val pts = normPolys[i].map { (x, y) ->
+                (cx + (mx + (x - mx) * inset) * scale) to (cy + (my + (y - my) * inset) * scale)
             }
-            val centroid = if (cnt > 0) (sumX / cnt) to (sumY / cnt) else seeds[si]
-            VoronoiCell(si, centroid, hull(pts, centroid))
+            VoronoiCell(i, (cx + mx * scale) to (cy + my * scale), pts)
         }
         return VoronoiBoard(cells, diameter)
     }
 
+    /** 平顶正六边形顶点（外接圆半径 = 1 / √3，保证相邻六边形恰好共边）。 */
+    private fun hexVertices(cx: Float, cy: Float): List<Pair<Float, Float>> {
+        val a = 1f / SQRT3
+        return (0 until HEX_SIDES).map { k ->
+            val angle = PI.toFloat() * k / 3f
+            (cx + a * cos(angle)) to (cy + a * sin(angle))
+        }
+    }
+
+    /** 枚举晶格原点偏移与旋转，挑出「圆形覆盖率」最高的紧凑簇；种子决定最终整体旋转角。 */
+    private fun bestHexPatch(n: Int, seed: Int): List<Pair<Float, Float>> {
+        val offsets = floatArrayOf(0f, 0.25f, 0.5f)
+        var best = emptyList<Pair<Float, Float>>()
+        var bestScore = -1f
+        for (ox in offsets) for (oy in offsets) for (ri in 0 until 6) {
+            val rot = ri * PI.toFloat() / 18f
+            val candidate = nearestLattice(n, ox, oy, rot)
+            val score = circularity(candidate)
+            if (score > bestScore) {
+                bestScore = score
+                best = candidate
+            }
+        }
+        val seedRot = (((seed % 12) + 12) % 12) * (PI.toFloat() / 36f)
+        val cosR = cos(seedRot)
+        val sinR = sin(seedRot)
+        return best.map { (x, y) -> (x * cosR - y * sinR) to (x * sinR + y * cosR) }
+    }
+
+    /** 取离晶格原点 (ox, oy) 最近的 n 个格心，并按给定角度旋转。 */
+    private fun nearestLattice(n: Int, ox: Float, oy: Float, rot: Float): List<Pair<Float, Float>> {
+        val k = n / 2 + 6
+        val cosR = cos(rot)
+        val sinR = sin(rot)
+        val pts = ArrayList<Triple<Float, Float, Float>>(k * k * 4)
+        for (q in -k..k) for (r in -k..k) {
+            val lx = q + r * 0.5f - ox
+            val ly = r * SQRT3 / 2f - oy
+            val x = lx * cosR - ly * sinR
+            val y = lx * sinR + ly * cosR
+            pts.add(Triple(x, y, x * x + y * y))
+        }
+        return pts.sortedBy { it.third }.take(n).map { it.first to it.second }
+    }
+
     /**
-     * Bridson 泊松盘采样：在圆心 (cx,cy)、半径 r 的圆内，采出间距 >= radius 的均匀点集。
-     * 相比「随机撒点 + 排斥」，分布更均匀（蓝色噪声），Voronoi 单元大小更接近。
+     * 圆形覆盖率评分：从簇心发出 36 条射线，统计每条射线被六边形覆盖的最远距离；
+     * 最小覆盖率权重 2 倍（消除明显缺口），平均覆盖率权重 1 倍（整体饱满）。
      */
-    private fun bridsonPoissonDisk(
-        target: Int,
-        cx: Float,
-        cy: Float,
-        r: Float,
-        radius: Float,
-        rng: DeterministicRng,
-    ): ArrayList<Pair<Float, Float>> {
-        val out = ArrayList<Pair<Float, Float>>()
-        val cellSize = radius / kotlin.math.sqrt(2f)
-        val gridW = kotlin.math.ceil(2f * r / cellSize).toInt().coerceAtLeast(1)
-        val gridH = kotlin.math.ceil(2f * r / cellSize).toInt().coerceAtLeast(1)
-        val grid = Array(gridW * gridH) { -1 }
-        val active = ArrayList<Int>()
-
-        fun inCircle(px: Float, py: Float): Boolean =
-            hypot((px - cx).toDouble(), (py - cy).toDouble()) <= r
-
-        fun farEnough(px: Float, py: Float): Boolean {
-            val gx = ((px - (cx - r)) / cellSize).toInt().coerceIn(0, gridW - 1)
-            val gy = ((py - (cy - r)) / cellSize).toInt().coerceIn(0, gridH - 1)
-            for (dx in -2..2) for (dy in -2..2) {
-                val nx = gx + dx
-                val ny = gy + dy
-                if (nx !in 0 until gridW || ny !in 0 until gridH) continue
-                val idx = grid[ny * gridW + nx]
-                if (idx >= 0) {
-                    val s = out[idx]
-                    if (hypot((s.first - px).toDouble(), (s.second - py).toDouble()) < radius) return false
+    private fun circularity(centers: List<Pair<Float, Float>>): Float {
+        val polys = centers.map { (x, y) -> hexVertices(x, y) }
+        val xs = polys.flatMap { it.map { p -> p.first } }
+        val ys = polys.flatMap { it.map { p -> p.second } }
+        val ox = (xs.min() + xs.max()) / 2f
+        val oy = (ys.min() + ys.max()) / 2f
+        val shifted = polys.map { poly -> poly.map { (x, y) -> (x - ox) to (y - oy) } }
+        val shiftedCenters = centers.map { (x, y) -> (x - ox) to (y - oy) }
+        val maxR = shifted.maxOf { poly -> poly.maxOf { (x, y) -> hypot(x.toDouble(), y.toDouble()) } }.toFloat()
+        val scale = CLUSTER_FILL / maxR
+        val gap = 2f * GAP_RATIO
+        val inset = (1f - gap / scale).coerceIn(0.6f, 1f)
+        val scaled = shifted.mapIndexed { i, poly ->
+            val (mx, my) = shiftedCenters[i]
+            poly.map { (x, y) ->
+                ((mx + (x - mx) * inset) * scale) to ((my + (y - my) * inset) * scale)
+            }
+        }
+        var minCov = Float.MAX_VALUE
+        var sumCov = 0f
+        for (k in 0 until RAYS) {
+            val a = 2f * PI.toFloat() * k / RAYS
+            val ux = cos(a)
+            val uy = sin(a)
+            var best = 0f
+            for (poly in scaled) {
+                for (i in poly.indices) {
+                    val (x0, y0) = poly[i]
+                    val (x1, y1) = poly[(i + 1) % poly.size]
+                    val dx = x1 - x0
+                    val dy = y1 - y0
+                    val den = ux * (-dy) - uy * (-dx)
+                    if (abs(den) < 1e-6f) continue
+                    val t = (x0 * (-dy) - y0 * (-dx)) / den
+                    val s = (ux * y0 - uy * x0) / den
+                    if (t >= 0f && s in 0f..1f && t > best) best = t
                 }
             }
-            return true
+            val cov = best / CLUSTER_FILL
+            if (cov < minCov) minCov = cov
+            sumCov += cov
         }
-
-        // 第一个点：圆心附近随机
-        var first = false
-        var guard = 0
-        while (!first && guard < 200) {
-            guard++
-            val ang = rng.nextFloat() * 2f * kotlin.math.PI.toFloat()
-            val rr = r * 0.5f * rng.nextFloat()
-            val px = cx + rr * kotlin.math.cos(ang)
-            val py = cy + rr * kotlin.math.sin(ang)
-            if (inCircle(px, py)) {
-                out.add(px to py)
-                val gx = ((px - (cx - r)) / cellSize).toInt().coerceIn(0, gridW - 1)
-                val gy = ((py - (cy - r)) / cellSize).toInt().coerceIn(0, gridH - 1)
-                grid[gy * gridW + gx] = 0
-                active.add(0)
-                first = true
-            }
-        }
-        if (!first) {
-            out.add(cx to cy)
-            active.add(0)
-        }
-
-        var iter = 0
-        while (active.isNotEmpty() && out.size < target && iter < target * 60) {
-            iter++
-            val ai = (rng.nextFloat() * active.size).toInt().coerceIn(0, active.size - 1)
-            val base = out[active[ai]]
-            var placed = false
-            for (t in 0 until 30) {
-                val ang = rng.nextFloat() * 2f * kotlin.math.PI.toFloat()
-                val dist = radius * (1f + rng.nextFloat())
-                val px = base.first + dist * kotlin.math.cos(ang)
-                val py = base.second + dist * kotlin.math.sin(ang)
-                if (inCircle(px, py) && farEnough(px, py)) {
-                    out.add(px to py)
-                    val gx = ((px - (cx - r)) / cellSize).toInt().coerceIn(0, gridW - 1)
-                    val gy = ((py - (cy - r)) / cellSize).toInt().coerceIn(0, gridH - 1)
-                    grid[gy * gridW + gx] = out.size - 1
-                    active.add(out.size - 1)
-                    placed = true
-                    break
-                }
-            }
-            if (!placed) active.removeAt(ai)
-        }
-        return out
-    }
-
-    /** 极角排序 + 简单多边形（保持边界点原有网格顺序已足够，这里用凸包兜底避免自交）。 */
-    private fun hull(pts: List<Pair<Float, Float>>, center: Pair<Float, Float>): List<Pair<Float, Float>> {
-        if (pts.size < 3) return pts
-        // 按相对形心的极角排序，形成简单多边形（对凸的 Voronoi 单元足够）
-        return pts.sortedBy { p ->
-            kotlin.math.atan2((p.second - center.second).toDouble(), (p.first - center.first).toDouble())
-        }
-    }
-
-    private class DeterministicRng(seed: Int) {
-        private var state = (seed xor -1640531527).toLong()
-        fun nextFloat(): Float {
-            state = state * 6364136223846793005L + 1442695040888963407L
-            return ((state ushr 33) and 0xFFFFFFFFL).toFloat() / 0x100000000L
-        }
+        return 2f * minCov + sumCov / RAYS
     }
 }

@@ -18,7 +18,7 @@ enum class BoardLayoutStyle(val label: String) {
     /** 五瓣花朵环绕。 */
     PETAL("花瓣"),
 
-    /** 不规则多边形无缝拼接成整圆（有机碎纸片/马赛克，参考舒尔特表）。 */
+    /** 等面积正六边形蜂窝紧密拼成整圆（每块大小一致、无碎边、易点击）。 */
     VORONOI("拼圆");
 
     companion object {
