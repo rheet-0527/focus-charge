@@ -232,7 +232,21 @@ internal fun ActiveGameScreen(
                             }
                         }
                         Spacer(Modifier.height(4.dp))
-                        if (s.countdownSec > 0) {
+                        if (s.manualStart) {
+                            Text(
+                                "看完顺序后点击开始",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.cardDoneText,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            OrganicButton(
+                                id = "preview-start-btn",
+                                text = "开始",
+                                palette = palette,
+                                modifier = Modifier.width(140.dp),
+                                primary = true,
+                            ) { vm.startPlaying() }
+                        } else if (s.countdownSec > 0) {
                             Text(
                                 s.countdownSec.toString(),
                                 style = MaterialTheme.typography.displayMedium,
@@ -532,6 +546,9 @@ private fun VoronoiBoardGrid(
                 val done = card.id in ui.occupied
                 val foreground = if (done) palette.cardDoneText else palette.cardText
                 val hotSize = (diameterDp * 0.42f).coerceAtLeast(34f)
+                // 学习类长文本：按所在多边形内切圆大小收敛字号，避免文字溢出到相邻块
+                val cellSizeDp = remember(cell) { voronoiCellSizeDp(cell) }
+                val icon = rememberAssetBitmap(card.imagePath)
                 Box(
                     modifier = Modifier
                         .size(hotSize.dp)
@@ -549,16 +566,68 @@ private fun VoronoiBoardGrid(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = card.text,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = foreground,
-                        textAlign = TextAlign.Center,
-                    )
+                    if (icon != null) {
+                        val iconDp = (cellSizeDp * 0.46f).coerceIn(18f, 46f)
+                        val labelSp = (cellSizeDp * 0.16f).coerceIn(9f, 13f)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(
+                                bitmap = icon,
+                                contentDescription = card.text,
+                                modifier = Modifier.size(iconDp.dp),
+                                contentScale = ContentScale.Fit,
+                            )
+                            Text(
+                                text = card.text,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = labelSp.sp,
+                                    lineHeight = (labelSp * 1.1f).sp,
+                                ),
+                                color = foreground,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                            )
+                        }
+                    } else {
+                        val isNumber = card.text.isNotEmpty() && card.text.all { it.isDigit() }
+                        val fontSp = if (isNumber) 20f else BoardTextMetrics.fontSizeSp(card.text, cellSizeDp.toInt())
+                        Text(
+                            text = card.text,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = fontSp.sp,
+                                lineHeight = (fontSp * 1.12f).sp,
+                            ),
+                            color = foreground,
+                            textAlign = TextAlign.Center,
+                            maxLines = if (isNumber) 1 else 3,
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** 多边形内切圆直径（相对中心的最小边长距离的两倍），用于约束块内文字/图标尺寸。 */
+private fun voronoiCellSizeDp(cell: VoronoiCell): Float {
+    val (cx, cy) = cell.centroid
+    val pts = cell.polygon
+    if (pts.size < 3) return 32f
+    var best = Float.MAX_VALUE
+    for (i in pts.indices) {
+        val ax = pts[i].first
+        val ay = pts[i].second
+        val bx = pts[(i + 1) % pts.size].first
+        val by = pts[(i + 1) % pts.size].second
+        val dx = bx - ax
+        val dy = by - ay
+        val lenSq = dx * dx + dy * dy
+        val t = if (lenSq <= 1e-6f) 0f else (((cx - ax) * dx + (cy - ay) * dy) / lenSq).coerceIn(0f, 1f)
+        val px = ax + t * dx
+        val py = ay + t * dy
+        val d = kotlin.math.hypot((cx - px).toDouble(), (cy - py).toDouble()).toFloat()
+        if (d < best) best = d
+    }
+    return (best * 2f).coerceAtLeast(24f)
 }
 
 @Composable

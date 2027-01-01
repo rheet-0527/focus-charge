@@ -85,6 +85,8 @@ class GameEngine(
         if (phase == GamePhase.IDLE || level == null) return snapshot()
         when (phase) {
             GamePhase.PREVIEW, GamePhase.COUNTDOWN -> {
+                // 学习类关卡：预览阶段停在原地，不自动倒计时，等用户点「开始」
+                if (phase == GamePhase.PREVIEW && level?.manualStart == true) return snapshot()
                 val elapsed = (clock.nowMillis() - phaseStartMs) / 1000.0
                 val remaining = (previewTotalSec - elapsed).coerceAtLeast(0.0)
                 previewRemainingSec = remaining
@@ -108,6 +110,17 @@ class GameEngine(
             else -> Unit
         }
         if (phase == GamePhase.PLAYING) tickPlayClock()
+        return snapshot()
+    }
+
+    /** 学习类关卡由「开始」按钮触发：预览结束进入 PLAYING 并开始计时。 */
+    fun startPlaying(): GameSnapshot {
+        if (phase != GamePhase.PREVIEW || level?.manualStart != true) return snapshot()
+        countdownSec = 0
+        previewRemainingSec = 0.0
+        phase = GamePhase.PLAYING
+        timer.start()
+        emit(GameEventType.PLAY_START)
         return snapshot()
     }
 
@@ -227,6 +240,7 @@ class GameEngine(
             stars = if (phase == GamePhase.RESULT) finalStars else 0,
             effectiveTimeSec = finalEffectiveSec,
             hintTargetId = hintTargetId,
+            manualStart = cfg?.manualStart ?: false,
             lastEvent = lastEvent,
         )
     }

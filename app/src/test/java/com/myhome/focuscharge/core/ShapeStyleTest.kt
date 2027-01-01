@@ -43,8 +43,8 @@ class ShapeStyleTest {
         assertEquals(ShapeStyle.HEX, ShapeStyle.bind("forest"))
         assertEquals(ShapeStyle.PEBBLE, ShapeStyle.bind("ink"))
         assertEquals(ShapeStyle.PEBBLE, ShapeStyle.bind("history"))
-        // 暖陶默认与任何未知主题都回退到有机圆角，保持历史观感
-        assertEquals(ShapeStyle.SQUARE, ShapeStyle.bind("warm_terracotta"))
+        // 暖陶默认用卵石（与拼圆棋盘绑定），未知主题回退到有机圆角
+        assertEquals(ShapeStyle.PEBBLE, ShapeStyle.bind("warm_terracotta"))
         assertEquals(ShapeStyle.SQUARE, ShapeStyle.bind("unknown_theme"))
         assertEquals(ShapeStyle.SQUARE, ShapeStyle.bind(""))
     }

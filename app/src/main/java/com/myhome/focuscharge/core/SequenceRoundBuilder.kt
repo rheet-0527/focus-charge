@@ -37,6 +37,7 @@ object SequenceRoundBuilder {
             starTimeSlowSec = base.starTimeSlowSec,
             disturbProfile = if (sequence.supportDisturb) base.disturbProfile else "none",
             previewSec = sequence.previewSec ?: base.previewSec,
+            manualStart = true,
         )
     }
 

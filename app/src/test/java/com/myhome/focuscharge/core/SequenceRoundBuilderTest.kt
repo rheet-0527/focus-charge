@@ -77,6 +77,7 @@ class SequenceRoundBuilderTest {
         assertEquals(28.0, round.level.starTimeSlowSec, 1e-9)
         assertEquals("none", round.level.disturbProfile)
         assertEquals(3, round.level.previewSec)
+        assertTrue(round.level.manualStart)
         assertEquals(0, round.shortfall)
 
         assertEquals(listOf("t1", "t2", "t3", "t4"), round.targets.map { it.id })
@@ -119,8 +120,10 @@ class SequenceRoundBuilderTest {
         assertEquals(12, started.board.map { it.id }.toSet().size)
         assertEquals(4, started.targetSequence.size)
 
-        clock.advanceSec(started.previewTotalSec)
-        assertEquals(GamePhase.PLAYING, engine.tick().phase)
+        assertTrue(started.manualStart)
+        clock.advanceSec(started.previewTotalSec + 5.0)
+        assertEquals(GamePhase.PREVIEW, engine.tick().phase)
+        assertEquals(GamePhase.PLAYING, engine.startPlaying().phase)
 
         val wrong = round.distractors.first().id
         val afterError = engine.onCardClick(wrong)

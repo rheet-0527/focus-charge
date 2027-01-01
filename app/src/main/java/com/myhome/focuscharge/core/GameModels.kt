@@ -44,6 +44,7 @@ data class GameSnapshot(
     val stars: Int,
     val effectiveTimeSec: Double,
     val hintTargetId: String? = null,
+    val manualStart: Boolean = false,
     val lastEvent: GameEvent? = null,
 ) {
     val isFinished: Boolean get() = phase == GamePhase.RESULT
@@ -60,6 +61,8 @@ data class LevelConfig(
     val starTimeSlowSec: Double,
     val disturbProfile: String,
     val previewSec: Int,
+    /** 学习类题目：进入后停留在预览，等用户点「开始」再进入 PLAYING，不自动倒计时。 */
+    val manualStart: Boolean = false,
 ) {
     init {
         require(rows > 0 && cols > 0 && cellCount > 0) { "行列与格子数必须为正数" }

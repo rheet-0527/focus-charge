@@ -42,8 +42,8 @@ class BoardLayoutStyleTest {
         assertEquals(BoardLayoutStyle.HONEYCOMB, BoardLayoutStyle.bind("tech"))
         assertEquals(BoardLayoutStyle.PETAL, BoardLayoutStyle.bind("ink"))
         assertEquals(BoardLayoutStyle.PETAL, BoardLayoutStyle.bind("history"))
-        assertEquals(BoardLayoutStyle.GRID, BoardLayoutStyle.bind("warm_terracotta"))
-        assertEquals(BoardLayoutStyle.GRID, BoardLayoutStyle.bind("forest"))
+        assertEquals(BoardLayoutStyle.VORONOI, BoardLayoutStyle.bind("warm_terracotta"))
+        assertEquals(BoardLayoutStyle.HONEYCOMB, BoardLayoutStyle.bind("forest"))
         assertEquals(BoardLayoutStyle.GRID, BoardLayoutStyle.bind("unknown_theme"))
         assertEquals(BoardLayoutStyle.GRID, BoardLayoutStyle.bind(""))
     }

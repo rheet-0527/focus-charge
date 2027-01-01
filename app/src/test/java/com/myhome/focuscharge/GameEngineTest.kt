@@ -218,4 +218,37 @@ class GameEngineTest {
         assertEquals(GamePhase.IDLE, engine.reset().phase)
         assertEquals(GamePhase.IDLE, engine.tick().phase)
     }
+
+    @Test
+    fun `学习类关卡预览不自动倒计时必须点开始`() {
+        val clock = TestClock()
+        val engine = GameEngine(clock)
+        val manual = level("warmup").copy(manualStart = true)
+        val started = engine.start(manual, seed = 1)
+        assertEquals(GamePhase.PREVIEW, started.phase)
+        assertTrue(started.manualStart)
+        clock.advanceSec(30.0)
+        val waiting = engine.tick()
+        assertEquals(GamePhase.PREVIEW, waiting.phase)
+        assertEquals(0, waiting.countdownSec)
+        assertEquals(0.0, waiting.elapsedSec, 1e-9)
+
+        val playing = engine.startPlaying()
+        assertEquals(GamePhase.PLAYING, playing.phase)
+        assertEquals(0.0, playing.elapsedSec, 1e-9)
+        assertEquals(GameEventType.PLAY_START, playing.lastEvent?.type)
+        clock.advanceSec(2.0)
+        engine.tick()
+        assertEquals(2.0, engine.snapshot().elapsedSec, 1e-6)
+        assertEquals(GamePhase.PLAYING, engine.startPlaying().phase)
+    }
+
+    @Test
+    fun `数字关卡没有手动开始前停留在预览`() {
+        val clock = TestClock()
+        val engine = GameEngine(clock)
+        val started = engine.start(level("warmup"), seed = 1)
+        assertFalse(started.manualStart)
+        assertEquals(GamePhase.PREVIEW, engine.startPlaying().phase)
+    }
 }

@@ -37,7 +37,7 @@ enum class ShapeStyle(val label: String) {
         /**
          * 主题 → 默认形状风格。切主题即换形状，融入现有主题系统：
          * 圆/几何冷色系用 CIRCLE/HEX/BLOSSOM，纸墨暖色系用 PEBBLE/SQUARE。
-         * 未知主题回退到 SQUARE（有机圆角），保持历史观感。
+         * 暖陶默认也换成卵石，未知主题回退到 SQUARE（有机圆角）。
          */
         fun bind(themeId: String): ShapeStyle = when (themeId) {
             "default_dark" -> CIRCLE
@@ -45,6 +45,7 @@ enum class ShapeStyle(val label: String) {
             "lab" -> HEX
             "tech" -> BLOSSOM
             "forest" -> HEX
+            "warm_terracotta" -> PEBBLE
             "ink" -> PEBBLE
             "history" -> PEBBLE
             else -> SQUARE

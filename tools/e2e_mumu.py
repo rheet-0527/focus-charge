@@ -423,6 +423,12 @@ def wait_board(level_id: str, timeout: float = 15.0) -> dict[int, tuple[int, int
     raise RuntimeError(f"未捕获到 {level_id} 的 FC_BOARD 确定性棋盘日志")
 
 
+def start_manual_round() -> None:
+    """学习类（序列题）关卡：预览不自动倒计时，需点击「开始」进入 PLAYING。"""
+    expect_text("开始", timeout=8.0)
+    tap_text("开始", scroll=False)
+
+
 def wait_log_contains(needle: str, timeout: float = 10.0) -> str:
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -677,6 +683,7 @@ def flow_full(args) -> int:
     cn_before = read_profile()["records"].get(cn_key, {}).get("play_count", 0)
     clear_log()
     tap_text("静夜思")
+    start_manual_round()
     cells = wait_board("cn_poem_jingyesi_001")
     assert len(cells) == 4, f"静夜思目标卡应为 4 张: {cells}"
     screenshot("p6_text_board.png")
@@ -809,6 +816,7 @@ def flow_full(args) -> int:
     en_before = read_profile()["records"].get(en_key, {}).get("play_count", 0)
     clear_log()
     tap_text("My Morning")
+    start_manual_round()
     cells = wait_board("en_daily_routine_001")
     assert len(cells) == 4, f"英语 My Morning 目标卡应为 4 张: {cells}"
     time.sleep(0.3)
@@ -835,6 +843,7 @@ def flow_full(args) -> int:
     ic_before = read_profile()["records"].get(ic_key, {}).get("play_count", 0)
     clear_log()
     tap_text("植物生长顺序")
+    start_manual_round()
     cells = wait_board("icon_life_plant_001")
     assert len(cells) == 5, f"图标题目标卡应为 5 张: {cells}"
     time.sleep(0.3)
@@ -881,6 +890,7 @@ def flow_full(args) -> int:
     ai_before = read_profile()["records"].get(ai_key, {}).get("play_count", 0)
     clear_log()
     tap_text("RAG 全流程", scroll=True)
+    start_manual_round()
     cells = wait_board("ai_rag_pipeline_001")
     assert len(cells) == 5, f"AI 通识 RAG 全流程目标卡应为 5 张: {cells}"
     time.sleep(0.3)
@@ -1576,6 +1586,8 @@ def flow_single(args) -> int:
         adb("logcat", "-c")
         tap_and_expect("返回首页", "开始训练")
         enter_level()
+        if args.pack != "pack_number":
+            start_manual_round()
         wait_board(args.level)
         time.sleep(2.0)
         assert "FC_DISTURB" not in debug_log(), "关闭干扰后仍有粒子产出"
@@ -1586,6 +1598,8 @@ def flow_single(args) -> int:
         tap_and_expect("返回首页", "开始训练")
 
     enter_level()
+    if args.pack != "pack_number":
+        start_manual_round()
     cells = wait_board(args.level)
     expected = len(cells)
     if args.board_shot_wait > 0:
@@ -1617,6 +1631,8 @@ def flow_single(args) -> int:
     if args.verify_replay:
         clear_log()
         tap_text("再来一局")
+        if args.pack != "pack_number":
+            start_manual_round()
         replay_cells = wait_board(args.level)
         assert len(replay_cells) == expected, f"再来一局棋盘格数不一致: {len(replay_cells)} != {expected}"
         assert read_profile()["records"][key]["play_count"] == profile["records"][key]["play_count"], \

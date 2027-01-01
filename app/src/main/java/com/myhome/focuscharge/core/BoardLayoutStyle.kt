@@ -34,8 +34,8 @@ enum class BoardLayoutStyle(val label: String) {
 
         /**
          * 主题 → 默认棋盘排布风格，切主题即换棋盘造型：
-         * 冷色科技/实验室用蜂窝或圆环，纸墨暖色用花瓣，拼圆默认给「实验室/科技」之外的深色系，
-         * 其余保持方阵。未知主题回退到 GRID，保持历史观感。
+         * 冷色科技/实验室用蜂窝或圆环，纸墨暖色用花瓣，默认暖陶与护眼主题用拼圆，
+         * 森林用蜂巢；未知主题回退到 GRID，保持历史观感。
          */
         fun bind(themeId: String): BoardLayoutStyle = when (themeId) {
             "default_dark" -> VORONOI
@@ -44,6 +44,8 @@ enum class BoardLayoutStyle(val label: String) {
             "tech" -> HONEYCOMB
             "ink" -> PETAL
             "history" -> PETAL
+            "warm_terracotta" -> VORONOI
+            "forest" -> HONEYCOMB
             else -> GRID
         }
     }

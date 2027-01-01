@@ -78,7 +78,9 @@ fun GameHostScreen(
         }
     }
     LaunchedEffect(phase) {
-        if (phase == GamePhase.PREVIEW || phase == GamePhase.COUNTDOWN || phase == GamePhase.PLAYING) {
+        // 学习类关卡预览阶段不自动倒计时，等「开始」按下（phase 变为 PLAYING）再启动帧驱动
+        val manualPreview = phase == GamePhase.PREVIEW && vm.snapshot.value.manualStart
+        if (!manualPreview && (phase == GamePhase.PREVIEW || phase == GamePhase.COUNTDOWN || phase == GamePhase.PLAYING)) {
             // 跟随屏幕刷新（MuMu 60Hz）逐帧驱动：预览倒数、正计时与干扰粒子都按真实时间推进
             while (isActive) {
                 withFrameNanos { }

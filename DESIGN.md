@@ -1141,3 +1141,51 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 2. 动画曲线固定 `FastOutSlowInEasing` 620ms，未提供设置项开关。
 3. 其余布局（方阵 / 圆环 / 蜂巢 / 花瓣）之间切换无过渡动画。
 4. 8×8=64 块等大格数下未做过渡录屏回归（几何已单测，块更密时中间态重叠会更明显）。
+
+
+---
+
+## 26. P16 修复默认主题方阵 + 学习类点击开始（v1.1.6）
+
+### 26.1 需求与根因
+
+1. 用户反馈 1.1.5 进对局"都是正方形，没有圆形或者其他风格"。
+   - 根因：`BoardLayoutStyle.bind` / `ShapeStyle.bind` 未覆盖默认主题 id `warm_terracotta`（`theme_config.json.default`，存档默认值也是它），回退到了 `GRID + SQUARE`，于是 P13/P14 的拼圆与异形只在护眼/实验室/科技/水墨等主题生效。
+   - 修复：映射改为 暖陶默认 → `VORONOI + PEBBLE`，森林 → `HONEYCOMB + HEX`；护眼深色/浅色 → `VORONOI + CIRCLE`，实验室 → `HONEYCOMB + HEX`，科技 → `HONEYCOMB + BLOSSOM`，水墨/古风 → `PETAL + PEBBLE`。
+2. 学习类题目（`SequenceRoundBuilder` 生成的所有静态序列题包：语文 / 英语 / 图标序列 / 小学科学 / 七至九年级 / AI 通识）"不要倒计时，要点击开始"。
+   - `LevelConfig.manualStart: Boolean = false`，`SequenceRoundBuilder.levelFor` 置 `true`；数字冲锋（`DifficultyMapper`）保持 `false`。
+   - `GameEngine`：`manualStart` 关卡在 PREVIEW 阶段 `tick()` 原地不动、不进 COUNTDOWN；新增 `startPlaying()` 从 PREVIEW 切到 PLAYING 并 `timer.start()`、发 `PLAY_START`。
+   - `GameSnapshot.manualStart` 暴露给 UI；`ActiveGameScreen` 预览条下用「看完顺序后点击开始」+ 主按钮「开始」替换倒计时数字与「预览剩余 Ns」。
+   - `GameHostScreen` 在手动预览阶段不启动帧驱动循环；点开始、`phase` 变 PLAYING 后循环自动接管计时/干扰。
+   - `GameViewModel.startPlaying()` 写回快照并派发事件；`restart()` 仍走原开局流程（学习类重新显示预览与「开始」）。
+3. 顺带修复拼圆下学习类长文本的排版：按多边形内切圆直径估算块尺寸，调用 `BoardTextMetrics.fontSizeSp` 自适应字号（数字仍 20sp）；图标卡显示图标 + 小标签（此前拼圆只绘制文字）。
+
+### 26.2 改动文件
+
+| 文件 | 改动 |
+| --- | --- |
+| `core/ShapeStyle.kt` / `core/BoardLayoutStyle.kt` | 补 `warm_terracotta`、`forest` 映射 |
+| `core/GameModels.kt` | `LevelConfig.manualStart`、`GameSnapshot.manualStart` |
+| `core/SequenceRoundBuilder.kt` | 序列题 `manualStart = true` |
+| `core/GameEngine.kt` | 手动开始关卡 tick 停驻、`startPlaying()` |
+| `ui/GameViewModel.kt` | `startPlaying()` |
+| `ui/GameHostScreen.kt` | 手动预览不启动帧循环 |
+| `ui/ActiveGameScreen.kt` | 预览「开始」按钮；拼圆文本按内切圆自适应、图标卡渲染 |
+| `tools/e2e_mumu.py` | `start_manual_round()`，文字/图标/AI 关卡先点「开始」 |
+| 测试 | `ShapeStyleTest` / `BoardLayoutStyleTest` 更新，`GameEngineTest` 新增手动开始 2 项，`SequenceRoundBuilderTest` 适配 |
+
+### 26.3 实测
+
+| 项目 | 结果 |
+| --- | --- |
+| JVM 单测 | **220 项全绿**（0 失败 0 错误） |
+| `run_all_checks.sh` | `ALL CHECKS PASSED` |
+| MuMu 默认主题·静夜思 | 默认暖陶主题即为拼圆，长文本按块收缩不溢出；预览显示「看完顺序后点击开始」+「开始」，无倒计时；点开始后进入 PLAYING（`FC_BOARD` 输出）→ 4 格按序通关 3★ / 0 失误 |
+| MuMu 图标序列 | 拼圆棋盘上图标 + 标签正常，5 格通关 3★ |
+| MuMu 数字热身 | 仍为 4 秒预览 + 倒计时自动开始，12 格通关 3★ |
+
+### 26.4 已知边界
+
+1. 手动「开始」只作用于序列题包；数字冲锋保留倒计时自动开始。
+2. 学习类预览区仍会展示目标顺序，只是移除倒计时；如不想看顺序可退出重进（当前无跳过预览开关）。
+3. 拼圆下长文本按内切圆自适应，极端长文本（>12 字）最多 3 行，极小块的标签可能偏小（下限 9sp）。

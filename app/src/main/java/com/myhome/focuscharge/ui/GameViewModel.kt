@@ -300,6 +300,15 @@ class GameViewModel(
         return true
     }
 
+    /** 学习类关卡：点「开始」从预览进入 PLAYING。 */
+    fun startPlaying() {
+        val next = engine.startPlaying()
+        if (next.phase == GamePhase.PLAYING) {
+            _snapshot.value = next
+            dispatchFeedback(next.lastEvent)
+        }
+    }
+
     /** 重来当前关卡/题目：数字模式按档位、文字模式按包+序列重新开局。 */
     fun restart() {
         if (BuildConfig.DEBUG) Log.d("FocusChargeE2E", "FC_RESTART")
