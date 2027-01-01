@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,7 +61,11 @@ internal fun UpdateOverlay(
             shadowElevation = 6.dp,
         ) {
             Column(
-                modifier = Modifier.padding(22.dp),
+                // 更新说明可能很长（大字体/窄屏时甚至超过一屏）：内容区可滚动，
+                // 避免后面的按钮被压成 0 高度导致绘制异常。
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 when (state) {
@@ -109,7 +116,8 @@ private fun AvailableContent(
     OverlayTitle("发现新版本 v${m.versionName}", palette)
     Spacer(Modifier.height(8.dp))
     if (m.notes.isNotBlank()) {
-        OverlayBody(m.notes, palette)
+        // 长说明限高并内部滚动，保证「立即更新 / 稍后」按钮始终可见
+        OverlayBody(m.notes, palette, scrollable = true)
         Spacer(Modifier.height(8.dp))
     }
     OverlayBody(
@@ -242,11 +250,20 @@ private fun OverlayTitle(text: String, palette: UiPalette) {
 }
 
 @Composable
-private fun OverlayBody(text: String, palette: UiPalette) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = palette.cardDoneText,
-        textAlign = TextAlign.Center,
-    )
+private fun OverlayBody(text: String, palette: UiPalette, scrollable: Boolean = false) {
+    val style = MaterialTheme.typography.bodyMedium
+    val color = palette.cardDoneText
+    if (scrollable) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 220.dp)
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Text(text, style = style, color = color, textAlign = TextAlign.Center)
+        }
+    } else {
+        Text(text, style = style, color = color, textAlign = TextAlign.Center)
+    }
 }

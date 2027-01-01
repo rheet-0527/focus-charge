@@ -1189,3 +1189,38 @@ P9 基线（优化前 debug 包，MuMu x86_64 1220×2664，数字冲锋地狱 8�
 1. 手动「开始」只作用于序列题包；数字冲锋保留倒计时自动开始。
 2. 学习类预览区仍会展示目标顺序，只是移除倒计时；如不想看顺序可退出重进（当前无跳过预览开关）。
 3. 拼圆下长文本按内切圆自适应，极端长文本（>12 字）最多 3 行，极小块的标签可能偏小（下限 9sp）。
+
+
+---
+
+## 27. P17 修复「检查更新」闪退（v1.1.7）
+
+### 27.1 现象与根因
+
+- 现象：1.1.5 手机上点设置页「检查更新」立即闪退（1.1.6 源码同样受影响，只是 1.1.6 自查返回「已是最新」，不展示长说明，没暴露）。
+- 根因链：
+  1. `UpdateController` 拉到 GitHub latest 清单 → 1.1.6 的 `notes` 是完整发布说明（约 25 行）；
+  2. `UpdateOverlay` 面板 `Column` 不可滚动，也没有高度约束；机型较矮 / 字体放大时内容超过一屏；
+  3. Compose `Column` 把剩余高度逐步扣到 0，后面的 `OrganicButton`（`Surface(shape = organicShape(...), border = ...)`）被量成 0 高度；
+  4. 绘制时 `organicShape` 的 `GenericShape` 回调调用 `OrganicGeometry.vertices(id, 0f, height)` → `require(width > 0 && height > 0)` 抛 `IllegalArgumentException: 宽高必须为正` → 主线程崩溃。
+- 复现：MuMu 上把系统字体调到 `font_scale 1.35`，启动 debug 包并把更新地址指向返回 1.1.6 说明的本地服务 → 首次尝试（字体 1.0）正常（竖高屏还能放下），1.35 立刻稳定复现 `FATAL EXCEPTION: main`，堆栈 `OrganicGeometry.vertices(OrganicGeometry.kt:28) ← OrganicShapes.kt:19 ← BackgroundNode.drawOutline`。
+
+### 27.2 修复
+
+| 文件 | 改动 |
+| --- | --- |
+| `ui/OrganicShapes.kt` | `organicShape` 的 `GenericShape` 回调加零/负尺寸保护：`size.width <= 0f || size.height <= 0f` 直接返回（空路径），绘制阶段永不抛异常 |
+| `ui/UpdateOverlay.kt` | 面板 `Column` 加 `verticalScroll`，内容再多也先按需测量、可滚动；新增 `OverlayBody(scrollable = true)`：`heightIn(max = 220.dp)` + 内部滚动，用于 `AvailableContent` 的更新说明，保证「立即更新 / 稍后」始终在屏内可见 |
+
+### 27.3 实测（MuMu）
+
+| 场景 | 结果 |
+| --- | --- |
+| 字体 1.35 + 长说明（1.1.6 原文）+ 静默检查弹层 | 不闪退；标题/说明显示；`立即更新`（y 1694–1777）与 `稍后`（y 1867–1950）均在屏内；点「稍后」回首页 |
+| 字体 1.35 + 设置页手动「检查更新」 | 浮层显示、不闪退（`logcat` 无 FATAL） |
+| 字体 1.0 + 同一长说明（静默 / 手动两条路径） | 不闪退，按钮位置正常（y 1657–1883） |
+
+### 27.4 旧版兼容注意（发布约束）
+
+- 1.1.0–1.1.5 的旧客户端遇到长 `notes` 仍会崩，所以**线上 `version.json` 的 `notes` 必须保持简短**（建议 ≤ 3 行 / ≤ 120 字，完整说明放 GitHub Release 正文与 `release-notes-*.txt`）；等用户普遍升级到 1.1.7+ 后才可以再放长说明。
+- 其余接口（version_code / apk_url / sha256 / size_bytes）与旧版解析逻辑完全兼容。

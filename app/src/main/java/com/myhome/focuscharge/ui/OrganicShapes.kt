@@ -16,6 +16,9 @@ private val shapeCache = ConcurrentHashMap<String, Shape>()
 fun organicShape(id: String, warpRatio: Float = 0.1f): Shape =
     shapeCache.getOrPut("$id@$warpRatio") {
         GenericShape { size, _ ->
+            // 极端布局（例如浮层内容超出屏幕、卡片/按钮被压成 0 高度）时尺寸可能非正：
+            // 这里画空路径即可，不能让绘制阶段抛异常把整个 App 闪退。
+            if (size.width <= 0f || size.height <= 0f) return@GenericShape
             val pts = OrganicGeometry.vertices(id, size.width, size.height, warpRatio)
             appendSmoothClosed(pts)
         }
